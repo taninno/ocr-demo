@@ -4,6 +4,7 @@ import {
   computeHomography,
   estimateOutputSize,
   initialQuad,
+  rotateQuadClockwise,
   isConvexQuad,
   solveLinear,
   warpPerspective,
@@ -101,5 +102,34 @@ describe("quad helpers", () => {
       { x: 0, y: 100 },
     ];
     expect(isConvexQuad(bow)).toBe(false);
+  });
+});
+
+describe("rotateQuadClockwise", () => {
+  it("回転後も TL, TR, BR, BL の順で、座標が正しく移る", () => {
+    // 幅200, 高さ100 の画像上の四角形
+    const q: Quad = [
+      { x: 10, y: 20 },
+      { x: 190, y: 20 },
+      { x: 190, y: 90 },
+      { x: 10, y: 90 },
+    ];
+    expect(rotateQuadClockwise(q, 100)).toEqual([
+      { x: 10, y: 10 },
+      { x: 80, y: 10 },
+      { x: 80, y: 190 },
+      { x: 10, y: 190 },
+    ]);
+  });
+  it("4回で元に戻る", () => {
+    const q = initialQuad(300, 200, 0.1);
+    let r = q;
+    let w = 300;
+    let h = 200;
+    for (let i = 0; i < 4; i++) {
+      r = rotateQuadClockwise(r, h);
+      [w, h] = [h, w];
+    }
+    expect(r).toEqual(q);
   });
 });

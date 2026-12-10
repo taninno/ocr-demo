@@ -68,6 +68,10 @@ export const IMAGE = {
   /** 目標サイズ（バイト）。超える場合は品質を下げて再エンコード */
   targetBytes: 1_000_000,
   minJpegQuality: 0.6,
+  /** 最低品質でも targetBytes × この倍率を超える場合は解像度を下げる */
+  targetToleranceRatio: 1.2,
+  /** 縮小の下限（これより小さくすると文字が潰れるため） */
+  minLongEdgePx: 1200,
   /** 台形補正ハンドルの初期位置（四隅から内側へ、短辺に対する割合） */
   initialInsetRatio: 0.08,
   /** ハンドルのタッチ領域（CSS px） */

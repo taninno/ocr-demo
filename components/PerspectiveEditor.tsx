@@ -12,18 +12,29 @@ const CORNER_LABELS = ["左上", "右上", "右下", "左下"];
 type Props = {
   source: HTMLCanvasElement;
   busy?: boolean;
-  onRotate: () => void;
+  /** 回転後などに引き継ぐ四隅の位置。未指定なら四隅から少し内側 */
+  initialQuad?: Quad;
+  /** 現在の四隅を渡す（回転後も同じ範囲を保つため） */
+  onRotate: (quad: Quad) => void;
   onApply: (quad: Quad) => void;
   onSkip: () => void;
   onCancel: () => void;
 };
 
-export function PerspectiveEditor({ source, busy, onRotate, onApply, onSkip, onCancel }: Props) {
+export function PerspectiveEditor({
+  source,
+  busy,
+  initialQuad: givenQuad,
+  onRotate,
+  onApply,
+  onSkip,
+  onCancel,
+}: Props) {
   const boxRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const loupeRef = useRef<HTMLCanvasElement>(null);
-  const [quad, setQuad] = useState<Quad>(() =>
-    initialQuad(source.width, source.height, IMAGE.initialInsetRatio),
+  const [quad, setQuad] = useState<Quad>(
+    () => givenQuad ?? initialQuad(source.width, source.height, IMAGE.initialInsetRatio),
   );
   const [scale, setScale] = useState(0);
   const [dragging, setDragging] = useState<number | null>(null);
@@ -245,7 +256,7 @@ export function PerspectiveEditor({ source, busy, onRotate, onApply, onSkip, onC
         </p>
       )}
       <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-        <button type="button" className="btn-secondary" onClick={onRotate} disabled={busy}>
+        <button type="button" className="btn-secondary" onClick={() => onRotate(quad)} disabled={busy}>
           ↻ 90度回転
         </button>
         <button

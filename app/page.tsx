@@ -20,6 +20,7 @@ import {
   rotate90,
   type CompressedImage,
 } from "@/lib/image";
+import { rotateQuadClockwise } from "@/lib/homography";
 import { computeEngineScores } from "@/lib/scoring";
 import type { ApiKeys, DocType, Quad, Settings } from "@/lib/types";
 
@@ -41,6 +42,7 @@ export default function Home() {
 
   const [source, setSource] = useState<HTMLCanvasElement | null>(null);
   const [sourceRev, setSourceRev] = useState(0);
+  const [editorQuad, setEditorQuad] = useState<Quad | undefined>(undefined);
   const [prepared, setPrepared] = useState<Prepared | null>(null);
   const [docType, setDocType] = useState<DocType>("auto");
   const [processing, setProcessing] = useState(false);
@@ -76,6 +78,7 @@ export default function Home() {
     try {
       const c = await loadImageToCanvas(file);
       setSource(c);
+      setEditorQuad(undefined);
       setSourceRev((r) => r + 1);
     } catch (e) {
       setImageError(e instanceof Error ? e.message : "画像を読み込めませんでした");
@@ -106,6 +109,8 @@ export default function Home() {
   const onApply = (quad: Quad) =>
     withProcessing(async () => {
       if (!source) return;
+      // 「補正をやり直す」で同じ四隅から再開できるよう覚えておく
+      setEditorQuad(quad);
       await finalize(perspectiveCrop(source, quad));
     });
 
@@ -115,9 +120,10 @@ export default function Home() {
       await finalize(fitToMaxEdge(source));
     });
 
-  const onRotate = () =>
+  const onRotate = (quad: Quad) =>
     withProcessing(() => {
       if (!source) return;
+      setEditorQuad(rotateQuadClockwise(quad, source.height));
       setSource(rotate90(source));
       setSourceRev((r) => r + 1);
     });
@@ -196,6 +202,7 @@ export default function Home() {
           <PerspectiveEditor
             key={sourceRev}
             source={source}
+            initialQuad={editorQuad}
             busy={processing}
             onRotate={onRotate}
             onApply={onApply}

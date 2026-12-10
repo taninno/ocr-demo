@@ -151,3 +151,13 @@ export function isConvexQuad(q: Quad): boolean {
   }
   return true;
 }
+
+/**
+ * 画像（幅 width, 高さ height）を時計回りに90度回転したときの四角形。
+ * 座標 (x, y) → (height - y, x)。回転後も TL, TR, BR, BL の順になるよう並べ替える。
+ */
+export function rotateQuadClockwise(quad: Quad, height: number): Quad {
+  const r = (p: Point): Point => ({ x: height - p.y, y: p.x });
+  const [tl, tr, br, bl] = quad;
+  return [r(bl), r(tl), r(tr), r(br)];
+}
