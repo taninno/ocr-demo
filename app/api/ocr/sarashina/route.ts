@@ -21,6 +21,12 @@ export const maxDuration = 60;
 
 const SERVICE = "Sarashina";
 
+/** Vercel が実行時に設定するリージョンID（例: hnd1）。ローカル実行では未設定 */
+function runtimeRegion(): string {
+  const r = process.env.VERCEL_REGION;
+  return r && /^[a-z0-9-]{2,16}$/.test(r) ? r : "不明";
+}
+
 export async function POST(req: Request): Promise<Response> {
   try {
     const apiKey = readApiKey(req);
@@ -30,7 +36,7 @@ export async function POST(req: Request): Promise<Response> {
     if (!res.ok) {
       throw upstreamError(SERVICE, res.status, res.bodyText, apiKey, {
         // 公式仕様：403 は日本国外からのアクセス等を検知した場合に返る
-        403: `${SERVICE}へのアクセスが拒否されました。Sarashina API は日本国外からのアクセスを拒否するため、サーバー（Vercel Functions）の実行リージョンが東京（hnd1）か確認してください`,
+        403: `${SERVICE}へのアクセスが拒否されました。Sarashina API は日本国外からのアクセスや、不審と判断した接続元からのアクセスを拒否します（サーバーの実行リージョン：${runtimeRegion()}）`,
       });
     }
     let json: unknown;

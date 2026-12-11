@@ -207,6 +207,7 @@ describe("POST /api/ocr/sarashina", () => {
     expect(res.status).toBe(502);
     const { error } = await res.json();
     expect(error).toContain("日本国外");
+    expect(error).toContain("実行リージョン：");
     expect(error).toContain("詳細：Forbidden");
   });
 
@@ -230,6 +231,9 @@ describe("POST /api/ocr/sarashina", () => {
     mockFetch(403, "<html><head><style>x{}</style></head><body><h1>403 Forbidden</h1>error code: 1010</body></html>");
     json = await (await sarashinaPOST(req("/api/ocr/sarashina", ocrBody))).json();
     expect(json.error).toContain("詳細：403 Forbidden error code: 1010");
+    mockFetch(403, "<html><head><title>403 Forbidden</title></head><body><center><h1>403 Forbidden</h1></center></body></html>");
+    const dup = await (await sarashinaPOST(req("/api/ocr/sarashina", ocrBody))).json();
+    expect(dup.error).toMatch(/詳細：403 Forbidden$/);
   });
 
   it("429 はそのまま 429 で返す", async () => {

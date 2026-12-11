@@ -79,7 +79,9 @@ export function describeErrorBody(bodyText: string, secrets: string[] = []): str
       .replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ")
       .replace(/<[^>]+>/g, " ")
       .replace(/\s+/g, " ")
-      .trim();
+      .trim()
+      // <title> と <h1> が同じ文言のゲートウェイページ（例: "403 Forbidden 403 Forbidden"）を1回にまとめる
+      .replace(/^(.+?)(?: \1)+(?= |$)/, "$1");
     return text ? redact(truncate(text, MAX_TEXT_BODY), secrets) : undefined;
   }
 }
