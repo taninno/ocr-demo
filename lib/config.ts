@@ -53,14 +53,19 @@ export const VISION = {
 // ---------------------------------------------------------------------------
 // Gemini（AI審判）
 // ---------------------------------------------------------------------------
+// 公式: https://ai.google.dev/gemini-api/docs/deprecations#gemini-2.5-flash-models
+//   gemini-2.5-flash は非推奨。後継として gemini-3.5-flash-lite（Stable）が案内されている。
+// 公式: https://ai.google.dev/gemini-api/docs/whats-new-gemini-3.6#api-changes-and-parameter-updates
+//   Gemini 3.5 Flash-Lite 以降は temperature / top_p / top_k が非推奨（無視され、将来は 400 エラー）のため送らない。
+//   thinking_level は既定の "minimal" のまま（抽出・分類向けの推奨設定）。
 export const GEMINI = {
   baseUrl: "https://generativelanguage.googleapis.com/v1beta",
-  model: "gemini-2.5-flash",
-  // TODO(要確認): 公式の無料枠（モデルごと）を確認し、約80%に設定する。
-  // 仮置き: 無料枠 RPM 10 / RPD 250 の約80%
+  model: "gemini-3.5-flash-lite",
+  // TODO(要確認): モデルごとの無料枠（RPM / RPD）は公式ドキュメントに数値の記載がなく、
+  // AI Studio の「Rate limits」画面（プロジェクト単位）で確認する必要がある。確認後に約80%へ設定する。
+  // 仮置き（Phase 4 のクォータガードで使用）
   rpmLimit: 8,
   rpdLimit: 200,
-  temperature: 0,
 } as const;
 
 // ---------------------------------------------------------------------------

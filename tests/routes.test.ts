@@ -197,6 +197,9 @@ describe("POST /api/judge", () => {
     const sent = JSON.parse(String(init?.body));
     expect(sent.generationConfig.responseMimeType).toBe("application/json");
     expect(sent.generationConfig.responseSchema.required).toEqual(["engineA", "engineB", "winner"]);
+    // Gemini 3.5 Flash-Lite 以降は temperature などのサンプリングパラメータが非推奨
+    expect(String(url)).toContain("/models/gemini-3.5-flash-lite:generateContent");
+    expect(sent.generationConfig).not.toHaveProperty("temperature");
     // ブラインド：エンジン名を送らない
     expect(String(init?.body)).not.toMatch(/sarashina|cloud vision/i);
   });

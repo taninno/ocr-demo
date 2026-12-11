@@ -30,7 +30,6 @@ export function buildGeminiJudgeRequest(input: GeminiJudgeInput, apiKey: string)
           },
         ],
         generationConfig: {
-          temperature: GEMINI.temperature,
           responseMimeType: "application/json",
           responseSchema: JUDGE_RESPONSE_SCHEMA,
         },
