@@ -3,7 +3,7 @@
  *
  * localStorage に保存するのは「API別の利用回数」と「Gemini の直近リクエスト時刻（RPM判定用）」のみ。
  * 期間の区切りは太平洋時間（America/Los_Angeles、夏時間を考慮）：
- *   - Cloud Vision / Sarashina：暦月
+ *   - Google Cloud Vision / Sarashina：暦月
  *   - Gemini：日（0時）
  * カウントは送信直前に加算し、失敗しても減算しない（外部APIで消費されている可能性があるため）。
  */
@@ -107,7 +107,7 @@ export function nextPacificMidnight(now: number, timeZone: string = QUOTA.timeZo
   return zonedToUtc(timeZone, next.getUTCFullYear(), next.getUTCMonth() + 1, next.getUTCDate());
 }
 
-/** 次の太平洋時間の月初0時（Cloud Vision の月次リセット） */
+/** 次の太平洋時間の月初0時（Google Cloud Vision の月次リセット） */
 export function nextPacificMonthStart(now: number, timeZone: string = QUOTA.timeZone): number {
   const p = partsIn(timeZone, now);
   const next = new Date(Date.UTC(p.year, p.month, 1));
@@ -309,7 +309,7 @@ export class ClientQuotaGuard {
     return decision;
   }
 
-  /** 設定画面からの手動補正（当月の Cloud Vision 使用数） */
+  /** 設定画面からの手動補正（当月の Google Cloud Vision 使用数） */
   setVisionUsed(used: number, now: number): void {
     const data = this.read(now);
     this.write({ ...data, vision: { ...data.vision, count: count(used) } });
@@ -344,7 +344,7 @@ export function browserStorage(): QuotaStorage | null {
 export function quotaMessage(d: Exclude<QuotaDecision, { ok: true }>): string {
   switch (d.reason) {
     case "vision-monthly":
-      return `Cloud Vision の今月の上限（${d.limit.toLocaleString("ja-JP")}件）に達したため、送信しませんでした。上限は太平洋時間の月初にリセットされます（設定で変更できます）。`;
+      return `Google Cloud Vision の今月の上限（${d.limit.toLocaleString("ja-JP")}件）に達したため、送信しませんでした。上限は太平洋時間の月初にリセットされます（設定で変更できます）。`;
     case "gemini-rpd":
       return `AI採点（Gemini）の本日の上限（${d.limit}件）に達したため、本日のAI採点は停止しています。太平洋時間0時にリセットされます。`;
     case "gemini-rpm":

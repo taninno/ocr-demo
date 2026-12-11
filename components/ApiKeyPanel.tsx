@@ -187,7 +187,7 @@ export function ApiKeyPanel({
         ))}
         <p className="text-xs leading-relaxed text-slate-500">
           キーはこのアプリでは保存しません（メモリ上のみ）。「保存」を押すとブラウザのパスワードマネージャーに保存を提案させます。
-          Cloud Vision・Gemini のキーは中継サーバーを経由して各APIへ転送されるだけで、記録されません。
+          Google Cloud Vision・Gemini のキーは中継サーバーを経由して各APIへ転送されるだけで、記録されません。
           Sarashina のキーはブラウザから Sarashina API へ直接送られ、このアプリのサーバーを通りません。
         </p>
       </div>

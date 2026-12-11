@@ -122,7 +122,7 @@ export function SettingsPanel({
             value={settings.jpyPerUsd}
             bounds={SETTINGS_BOUNDS.jpyPerUsd}
             onCommit={(v) => v != null && onChange({ ...settings, jpyPerUsd: v })}
-            hint={`Cloud Vision の円換算に使います（既定 ${COST.defaultJpyPerUsd}円/$）`}
+            hint={`Google Cloud Vision の円換算に使います（既定 ${COST.defaultJpyPerUsd}円/$）`}
             disabled={disabled}
           />
           <NumberField
@@ -167,7 +167,7 @@ export function SettingsPanel({
         </fieldset>
 
         <fieldset className="space-y-4">
-          <legend className="mb-2 text-sm font-semibold">Cloud Vision の月間上限</legend>
+          <legend className="mb-2 text-sm font-semibold">Google Cloud Vision の月間上限</legend>
           <NumberField
             label="月間上限"
             unit="件"
@@ -238,7 +238,7 @@ function WeightSlider({
   );
 }
 
-/** 当月の Cloud Vision 使用数の手動補正（localStorage のカウンターを書き換える） */
+/** 当月の Google Cloud Vision 使用数の手動補正（localStorage のカウンターを書き換える） */
 function VisionUsedField({ disabled }: { disabled?: boolean }) {
   const id = useId();
   const raw = useQuotaRaw();

@@ -156,7 +156,7 @@ export default function Home() {
     !mock &&
     [
       !keys.sarashina && "Sarashina",
-      !keys.vision && "Cloud Vision",
+      !keys.vision && "Google Cloud Vision",
       judgeEnabled && !keys.gemini && "Gemini",
     ].filter(Boolean);
 
@@ -328,10 +328,10 @@ function CallModeNote() {
           403 で拒否されたためです（公式に提供されているブラウザ直接接続を利用）。
         </li>
         <li>
-          <b>Cloud Vision・AI採点（Gemini）</b>：サーバー（Vercel Functions）を経由して呼び出しています。
+          <b>Google Cloud Vision・AI採点（Gemini）</b>：サーバー（Vercel Functions）を経由して呼び出しています。
         </li>
         <li>
-          ※応答時間の計測位置が異なります。Sarashina はブラウザで計測するため利用者の回線の往復時間を含み、Cloud Vision
+          ※応答時間の計測位置が異なります。Sarashina はブラウザで計測するため利用者の回線の往復時間を含み、Google Cloud Vision
           はサーバーで計測した外部APIの往復時間です。速度スコアの比較ではこの差に注意してください。
         </li>
       </ul>

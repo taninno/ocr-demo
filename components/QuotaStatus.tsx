@@ -53,7 +53,7 @@ export function QuotaStatus({
 
       <div>
         <div className="flex items-baseline justify-between gap-2 text-sm">
-          <span className="font-medium">Cloud Vision（今月）</span>
+          <span className="font-medium">Google Cloud Vision（今月）</span>
           <span className="tabular-nums">
             残り <b className={visionOut ? "text-red-600" : visionLow ? "text-amber-600" : ""}>
               {v.vision.remaining.toLocaleString("ja-JP")}
@@ -63,7 +63,7 @@ export function QuotaStatus({
         </div>
         <div
           role="meter"
-          aria-label="Cloud Vision の今月の使用数"
+          aria-label="Google Cloud Vision の今月の使用数"
           aria-valuemin={0}
           aria-valuemax={v.vision.limit}
           aria-valuenow={Math.min(v.vision.used, v.vision.limit)}
@@ -77,7 +77,7 @@ export function QuotaStatus({
         </div>
         <p className="mt-1 text-xs text-slate-500">
           {visionOut
-            ? "上限に達したため、Cloud Vision には送信しません。"
+            ? "上限に達したため、Google Cloud Vision には送信しません。"
             : `${v.vision.used.toLocaleString("ja-JP")}件使用。`}
           リセット：{formatReset(v.vision.resetsAt)}（太平洋時間の月初）
         </p>
@@ -152,7 +152,7 @@ export function QuotaRunNotice({
   const v = quotaView(normalizeQuota(raw, now), geminiLimits(visionMonthlyLimit), now);
   const notes = [
     v.vision.remaining === 0 &&
-      "Cloud Vision は今月の上限に達しているため送信しません（Sarashina のみ実行します）",
+      "Google Cloud Vision は今月の上限に達しているため送信しません（Sarashina のみ実行します）",
     judgeEnabled &&
       v.gemini.remainingToday === 0 &&
       "AI採点（Gemini）は本日の上限に達しているため実行しません",

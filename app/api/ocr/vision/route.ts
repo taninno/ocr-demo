@@ -15,7 +15,7 @@ import {
 
 export const maxDuration = 60;
 
-const SERVICE = "Cloud Vision";
+const SERVICE = "Google Cloud Vision";
 
 export async function POST(req: Request): Promise<Response> {
   try {

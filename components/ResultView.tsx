@@ -32,7 +32,7 @@ export function ResultView({
             aria-selected={tab === e}
             aria-controls={`panel-${e}`}
             onClick={() => setTab(e)}
-            className={`flex-1 rounded-md px-3 py-2 text-sm font-medium ${
+            className={`flex-1 whitespace-nowrap rounded-md px-2 py-2 text-sm font-medium ${
               tab === e ? "bg-white shadow dark:bg-slate-900" : "text-slate-500"
             }`}
           >
@@ -170,7 +170,7 @@ function ResultPane({ result, startedAt }: { result: OcrResult; startedAt: numbe
                 </p>
                 {result.structure && (
                   <p className="mb-2 rounded bg-slate-100 px-2 py-1 text-xs tabular-nums text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                    Vision の認識構造：ブロック {result.structure.blocks}・段落 {result.structure.paragraphs}
+                    Google Cloud Vision の認識構造：ブロック {result.structure.blocks}・段落 {result.structure.paragraphs}
                     （Raw の行数 {result.structure.lines}
                     {result.structure.pages > 1 ? `・ページ ${result.structure.pages}` : ""}）
                   </p>

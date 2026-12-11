@@ -69,10 +69,10 @@ describe("replaceBlindLabels（講評の伏せ字を実名に戻す）", () => {
   const a = { A: "vision", B: "sarashina" } as const;
   it("エンジンA / Engine B / engineA などを置き換える", () => {
     expect(replaceBlindLabels("エンジンAは正確だが、エンジンBより表が崩れる", a)).toBe(
-      "Cloud Visionは正確だが、Sarashinaより表が崩れる",
+      "Google Cloud Visionは正確だが、Sarashinaより表が崩れる",
     );
     expect(replaceBlindLabels("Engine B is better than engineA. エンジン Aも良い", a)).toBe(
-      "Sarashina is better than Cloud Vision. Cloud Visionも良い",
+      "Sarashina is better than Google Cloud Vision. Google Cloud Visionも良い",
     );
   });
   it("無関係な英字（ABC、Engine Alpha など）は置き換えない", () => {
@@ -87,7 +87,7 @@ describe("replaceBlindLabels（講評の伏せ字を実名に戻す）", () => {
       },
       a,
     );
-    expect(r.scores.vision.comment).toBe("Cloud Visionの方が正確");
+    expect(r.scores.vision.comment).toBe("Google Cloud Visionの方が正確");
     expect(r.scores.sarashina.comment).toBe("Sarashinaは表を再現");
   });
 });
