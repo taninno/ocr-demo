@@ -1,10 +1,13 @@
 /**
  * フロントエンドから Route Handler（または モック）を呼び出すクライアント。
  * APIキーはヘッダ x-api-key で送り、ボディには含めない。
+ * 例外：Sarashina はブラウザから Sarashina API を直接呼び出す（lib/sarashinaDirect.ts）。
  */
-import { NETWORK } from "./config";
+import { ClientError } from "./clientError";
+import { NETWORK, SARASHINA } from "./config";
+import { callSarashinaDirect } from "./sarashinaDirect";
 import { mockJudge, mockOcr } from "./mock";
-import type { BlindJudgeResponse, DocType, EngineId } from "./types";
+import type { BlindJudgeResponse, DocType, EngineId, OcrResult } from "./types";
 
 export type OcrRequest = {
   imageBase64: string;
@@ -12,15 +15,17 @@ export type OcrRequest = {
   docType: DocType;
 };
 
-export type OcrResponse = { text: string; reasoning?: string; latencyMs: number };
+export type OcrResponse = {
+  text: string;
+  blockText?: string;
+  structure?: OcrResult["structure"];
+  reasoning?: string;
+  latencyMs: number;
+};
 export type JudgeRequest = OcrRequest & { engineA: string; engineB: string };
 export type JudgeResponse = BlindJudgeResponse & { latencyMs: number };
 
-export class ClientError extends Error {
-  constructor(message: string, readonly kind: "timeout" | "http" | "network" | "aborted" | "parse") {
-    super(message);
-  }
-}
+export { ClientError };
 
 /**
  * 外部の AbortSignal（ユーザー操作によるキャンセル）とタイムアウトを組み合わせて実行する。
@@ -90,7 +95,9 @@ export function requestOcr(
     (signal) =>
       opts.mock
         ? mockOcr(engine, req.docType, signal)
-        : postJson<OcrResponse>(`/api/ocr/${engine}`, opts.apiKey, req, signal),
+        : engine === "sarashina" && SARASHINA.callMode === "browser-direct"
+          ? callSarashinaDirect(req, opts.apiKey, signal)
+          : postJson<OcrResponse>(`/api/ocr/${engine}`, opts.apiKey, req, signal),
     opts.signal,
   );
 }

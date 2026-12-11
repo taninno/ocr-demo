@@ -7,6 +7,12 @@ export const ENGINE_LABELS: Record<EngineId, string> = {
   vision: "Cloud Vision",
 };
 
+/** 呼び出し方式（技術検証のため画面に明記する） */
+export const ENGINE_CALL_MODE_LABELS: Record<EngineId, string> = {
+  sarashina: "ブラウザから直接呼び出し",
+  vision: "サーバー経由（Vercel Functions）",
+};
+
 export type OcrStatus = "idle" | "loading" | "success" | "error";
 
 export type OcrResult = {
@@ -14,6 +20,13 @@ export type OcrResult = {
   status: OcrStatus;
   /** 最終OCRテキスト */
   text: string;
+  /**
+   * Cloud Vision のみ：ブロック／段落単位で組み立てた参考テキスト（表示の見比べ用）。
+   * 採点・文字数・AI審判には使わない（それらは text ＝ fullTextAnnotation.text をそのまま使う）
+   */
+  blockText?: string;
+  /** Cloud Vision のみ：認識した構造の件数（ブロック・段落・行） */
+  structure?: { pages: number; blocks: number; paragraphs: number; lines: number };
   /** Sarashinaの推論過程 */
   reasoning?: string;
   /** 外部API往復時間（サーバー計測） */
@@ -54,6 +67,10 @@ export type BlindJudgeResponse = {
 export type JudgeResult = {
   scores: Record<EngineId, BlindJudgeScore>;
   winner: EngineId | "draw";
+  /** 審判に提示したときのラベル割り当て（検証用に画面へ表示する） */
+  assignment: Record<BlindLabel, EngineId>;
+  /** 審判が返した伏せ字のままの勝者 */
+  blindWinner: Winner;
 };
 
 export type JudgeState =

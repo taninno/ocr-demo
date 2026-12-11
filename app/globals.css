@@ -66,3 +66,8 @@ body {
   font-family: ui-monospace, monospace;
   font-size: 0.9em;
 }
+
+/* HTMLの表から変換した、見出しの無い表（空の表頭）は表頭を表示しない */
+.markdown thead:not(:has(th:not(:empty))) {
+  display: none;
+}

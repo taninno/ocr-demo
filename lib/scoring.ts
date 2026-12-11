@@ -95,8 +95,17 @@ export type EngineScore = {
   unitPriceUsd: number;
 };
 
-/** 両エンジンの軸スコアと総合スコアを算出する */
+const NOT_EVALUATED: AxisScores = {
+  accuracy: null,
+  layout: null,
+  readingOrder: null,
+  speed: null,
+  cost: null,
+};
+
+/** 両エンジンの軸スコアと総合スコアを算出する。OCRが成功していないエンジンは全軸「未評価」 */
 export function computeEngineScores(input: {
+  succeeded: Record<EngineId, boolean>;
   latency: Record<EngineId, number | undefined>;
   judge: Record<EngineId, BlindJudgeScore> | null;
   weights: Record<Axis, number>;
@@ -107,6 +116,10 @@ export function computeEngineScores(input: {
   const out = {} as Record<EngineId, EngineScore>;
   for (const e of engines) {
     const unitPriceUsd = engineUnitPriceUsd(e, input);
+    if (!input.succeeded[e]) {
+      out[e] = { axes: NOT_EVALUATED, overall: null, unitPriceUsd };
+      continue;
+    }
     const axes = buildAxisScores({
       latencyMs: input.latency[e],
       unitPriceUsd,

@@ -4,7 +4,13 @@
 import { MOCK } from "./config";
 import type { BlindJudgeResponse, DocType, EngineId } from "./types";
 
-type MockOcrPayload = { text: string; reasoning?: string; latencyMs: number };
+type MockOcrPayload = {
+  text: string;
+  blockText?: string;
+  structure?: { pages: number; blocks: number; paragraphs: number; lines: number };
+  reasoning?: string;
+  latencyMs: number;
+};
 
 const SARASHINA_TEXT: Record<"table" | "receipt" | "vertical" | "handwriting", string> = {
   vertical: `吾輩は猫である。名前はまだ無い。
@@ -140,7 +146,17 @@ export async function mockOcr(
     const reasoning = `画像は「${kind === "vertical" ? "縦書き" : kind === "table" ? "表組み" : kind === "receipt" ? "レシート" : "手書きメモ"}」の文書と判断。\n右上から読み順を確認し、表の罫線から列数を推定。かすれた文字は推測で補わず、判読できた範囲のみ出力する。`;
     return { text: SARASHINA_TEXT[kind], reasoning, latencyMs };
   }
-  return { text: VISION_TEXT[kind], latencyMs };
+  // 実APIと同じく、Raw は行ごとの改行、ブロック単位（参考）は空行区切りの組み立て
+  const blockText = VISION_TEXT[kind];
+  const text = blockText.replace(/\n{2,}/g, "\n") + "\n";
+  const blocks = blockText.split(/\n{2,}/);
+  const structure = {
+    pages: 1,
+    blocks: blocks.length,
+    paragraphs: blocks.reduce((n, b) => n + b.split("\n").length, 0),
+    lines: text.split("\n").filter((l) => l.trim() !== "").length,
+  };
+  return { text, blockText, structure, latencyMs };
 }
 
 /** モックの採点。Sarashina がレイアウトで優位、Vision が速度で優位、という想定 */

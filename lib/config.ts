@@ -6,17 +6,33 @@
 // ---------------------------------------------------------------------------
 // Sarashina
 // ---------------------------------------------------------------------------
+// 公式仕様: https://docs.sarashina.ai/api-reference/chat-completions
 export const SARASHINA = {
-  // TODO(要確認): 公式ドキュメントでベースURLを確認する。
   baseUrl: "https://api.sarashina.ai/v1",
-  // TODO(要確認): OpenAI互換の chat/completions パスか確認する。
   chatPath: "/chat/completions",
   model: "sarashina3.2v-nano-thinking",
-  // TODO(要確認): 認証ヘッダ形式（Authorization: Bearer か否か）。
+  /** 認証は Authorization: Bearer <API_KEY> */
   authHeader: "Authorization",
   authScheme: "Bearer",
-  maxTokens: 4096,
-  temperature: 0,
+  /**
+   * max_completion_tokens（思考に使ったトークンも含む。思考モデルは 1〜32768）。
+   * 入力（画像を含む）と合わせてコンテキスト長 32k 以内に収める必要がある。
+   */
+  maxCompletionTokens: 16_000,
+  /** reasoning_effort: "low" | "medium" | "high"。null なら送らない（API既定値） */
+  reasoningEffort: null as "low" | "medium" | "high" | null,
+  /** temperature（0.0〜2.0、API既定値 0.7）。null なら送らない */
+  temperature: null as number | null,
+  /** 1リクエストの上限（Chat Completions は 4MiB） */
+  maxRequestBytes: 4_194_304,
+  /**
+   * 呼び出し方式：ブラウザから直接呼び出す（他のAPIはサーバー経由）。
+   * Sarashina API は日本国外や不審と判断した接続元（データセンター等）からのアクセスを 403 で拒否し、
+   * Vercel Functions（東京リージョン）からの呼び出しも拒否されたため。公式に CORS が提供されている。
+   */
+  callMode: "browser-direct" as "browser-direct" | "server-proxy",
+  /** ブラウザから直接呼ぶときに必須のヘッダ（公式仕様） */
+  directBrowserHeader: "sarashina-dangerous-direct-browser-access",
 } as const;
 
 // ---------------------------------------------------------------------------
@@ -37,14 +53,19 @@ export const VISION = {
 // ---------------------------------------------------------------------------
 // Gemini（AI審判）
 // ---------------------------------------------------------------------------
+// 公式: https://ai.google.dev/gemini-api/docs/deprecations#gemini-2.5-flash-models
+//   gemini-2.5-flash は非推奨。後継として gemini-3.5-flash-lite（Stable）が案内されている。
+// 公式: https://ai.google.dev/gemini-api/docs/whats-new-gemini-3.6#api-changes-and-parameter-updates
+//   Gemini 3.5 Flash-Lite 以降は temperature / top_p / top_k が非推奨（無視され、将来は 400 エラー）のため送らない。
+//   thinking_level は既定の "minimal" のまま（抽出・分類向けの推奨設定）。
 export const GEMINI = {
   baseUrl: "https://generativelanguage.googleapis.com/v1beta",
-  model: "gemini-2.5-flash",
-  // TODO(要確認): 公式の無料枠（モデルごと）を確認し、約80%に設定する。
-  // 仮置き: 無料枠 RPM 10 / RPD 250 の約80%
+  model: "gemini-3.5-flash-lite",
+  // TODO(要確認): モデルごとの無料枠（RPM / RPD）は公式ドキュメントに数値の記載がなく、
+  // AI Studio の「Rate limits」画面（プロジェクト単位）で確認する必要がある。確認後に約80%へ設定する。
+  // 仮置き（Phase 4 のクォータガードで使用）
   rpmLimit: 8,
   rpdLimit: 200,
-  temperature: 0,
 } as const;
 
 // ---------------------------------------------------------------------------
@@ -55,6 +76,8 @@ export const NETWORK = {
   clientTimeoutMs: 65_000,
   /** Route Handler の maxDuration（秒）。各 route.ts ではリテラルで 60 を書く必要がある */
   routeMaxDurationSec: 60,
+  /** サーバー側で外部APIを打ち切る時間（maxDuration より前に整ったエラーを返すため） */
+  upstreamTimeoutMs: 55_000,
   /** JSONパース失敗時の再試行回数 */
   judgeRetry: 1,
 } as const;
@@ -64,10 +87,20 @@ export const NETWORK = {
 // ---------------------------------------------------------------------------
 export const IMAGE = {
   maxLongEdgePx: 1800,
+  /**
+   * 総ピクセル数の上限・下限。Sarashina の画像入力仕様（50,176 以上 2,304,000 以下）に合わせる。
+   * 1800×1350（2,430,000）は上限を超えるため、長辺だけでなく総ピクセル数でも縮小する。
+   */
+  maxPixels: 2_304_000,
+  minPixels: 50_176,
   jpegQuality: 0.85,
   /** 目標サイズ（バイト）。超える場合は品質を下げて再エンコード */
   targetBytes: 1_000_000,
   minJpegQuality: 0.6,
+  /** 最低品質でも targetBytes × この倍率を超える場合は解像度を下げる */
+  targetToleranceRatio: 1.2,
+  /** 縮小の下限（これより小さくすると文字が潰れるため） */
+  minLongEdgePx: 1200,
   /** 台形補正ハンドルの初期位置（四隅から内側へ、短辺に対する割合） */
   initialInsetRatio: 0.08,
   /** ハンドルのタッチ領域（CSS px） */

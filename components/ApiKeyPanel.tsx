@@ -36,14 +36,23 @@ function KeyForm({
   onChange: (v: string) => void;
 }) {
   const [visible, setVisible] = useState(false);
-  const [saved, setSaved] = useState(false);
+  /** 「保存」を押した時点のキー（キーを変更したら表示を戻す）。キー自体は親の state にのみ保持 */
+  const [offeredFor, setOfferedFor] = useState<string | null>(null);
+  const [emptyWarning, setEmptyWarning] = useState(false);
   const inputId = `${field.id}-api-key`;
   const noteId = useId();
+  const statusId = useId();
+  const filled = value.trim() !== "";
+  const offered = filled && offeredFor === value;
 
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+    if (!filled) {
+      setEmptyWarning(true);
+      return;
+    }
+    setEmptyWarning(false);
+    setOfferedFor(value);
   };
 
   return (
@@ -78,8 +87,11 @@ function KeyForm({
             autoCapitalize="off"
             autoCorrect="off"
             value={value}
-            onChange={(e) => onChange(e.target.value)}
-            aria-describedby={field.note ? noteId : undefined}
+            onChange={(e) => {
+              setEmptyWarning(false);
+              onChange(e.target.value);
+            }}
+            aria-describedby={[statusId, field.note ? noteId : ""].filter(Boolean).join(" ")}
             className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 pr-11 font-mono text-sm dark:border-slate-600 dark:bg-slate-900"
             placeholder="未入力"
           />
@@ -95,11 +107,32 @@ function KeyForm({
         </div>
         <button
           type="submit"
-          className="shrink-0 rounded-lg border border-slate-300 px-3 text-sm hover:bg-slate-100 dark:border-slate-600 dark:hover:bg-slate-800"
+          className={`shrink-0 rounded-lg border px-3 text-sm ${
+            offered
+              ? "border-emerald-500 text-emerald-700 dark:text-emerald-300"
+              : "border-slate-300 hover:bg-slate-100 dark:border-slate-600 dark:hover:bg-slate-800"
+          }`}
         >
-          {saved ? "保存済" : "保存"}
+          {offered ? "✓ 提案済" : "保存"}
         </button>
       </div>
+      <p id={statusId} role="status" className="text-xs">
+        {emptyWarning ? (
+          <span className="text-amber-700 dark:text-amber-400">キーを入力してから「保存」を押してください</span>
+        ) : filled ? (
+          <span className="text-emerald-700 dark:text-emerald-400">
+            ✓ 設定済み：このタブで使用します（再読み込みすると消えます）
+            {offered && (
+              <>
+                <br />
+                ブラウザのパスワードマネージャーに保存を提案しました。保存されたかはブラウザの表示で確認してください
+              </>
+            )}
+          </span>
+        ) : (
+          <span className="text-slate-500">未設定</span>
+        )}
+      </p>
       {field.note && (
         <p id={noteId} className="text-xs text-slate-500">
           {field.note}
@@ -154,7 +187,8 @@ export function ApiKeyPanel({
         ))}
         <p className="text-xs leading-relaxed text-slate-500">
           キーはこのアプリでは保存しません（メモリ上のみ）。「保存」を押すとブラウザのパスワードマネージャーに保存を提案させます。
-          キーは中継サーバーを経由して各APIへ転送されるだけで、記録されません。
+          Cloud Vision・Gemini のキーは中継サーバーを経由して各APIへ転送されるだけで、記録されません。
+          Sarashina のキーはブラウザから Sarashina API へ直接送られ、このアプリのサーバーを通りません。
         </p>
       </div>
     </section>
