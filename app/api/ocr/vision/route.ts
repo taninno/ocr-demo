@@ -31,8 +31,8 @@ export async function POST(req: Request): Promise<Response> {
       throw new HttpError(502, `${SERVICE}から不正な応答がありました`);
     }
     try {
-      const { text, blockText } = parseVisionResponse(json);
-      return jsonOk({ text, blockText, latencyMs: res.latencyMs });
+      const { text, blockText, structure } = parseVisionResponse(json);
+      return jsonOk({ text, blockText, structure, latencyMs: res.latencyMs });
     } catch (e) {
       if (e instanceof VisionResponseError) throw new HttpError(502, `${SERVICE}：${e.message}`);
       throw e;

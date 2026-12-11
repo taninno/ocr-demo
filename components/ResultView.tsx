@@ -166,8 +166,15 @@ function ResultPane({ result, startedAt }: { result: OcrResult; startedAt: numbe
             ) : mode === "blocks" ? (
               <>
                 <p className="mb-2 text-xs text-slate-500 dark:text-slate-400">
-                  ブロック・段落の区切りからアプリが組み立てた参考表示です。採点とAI審判には「Raw テキスト」（APIの返却値そのまま）を使います。
+                  ブロック・段落の区切りからアプリが組み立てた参考表示です（ブロック間は空行、段落間は改行）。採点とAI審判には「Raw テキスト」（APIの返却値そのまま）を使います。
                 </p>
+                {result.structure && (
+                  <p className="mb-2 rounded bg-slate-100 px-2 py-1 text-xs tabular-nums text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                    Vision の認識構造：ブロック {result.structure.blocks}・段落 {result.structure.paragraphs}
+                    （Raw の行数 {result.structure.lines}
+                    {result.structure.pages > 1 ? `・ページ ${result.structure.pages}` : ""}）
+                  </p>
+                )}
                 <pre className="max-h-[60vh] overflow-auto whitespace-pre-wrap break-words text-sm">{result.blockText}</pre>
               </>
             ) : (

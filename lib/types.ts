@@ -25,6 +25,8 @@ export type OcrResult = {
    * 採点・文字数・AI審判には使わない（それらは text ＝ fullTextAnnotation.text をそのまま使う）
    */
   blockText?: string;
+  /** Cloud Vision のみ：認識した構造の件数（ブロック・段落・行） */
+  structure?: { pages: number; blocks: number; paragraphs: number; lines: number };
   /** Sarashinaの推論過程 */
   reasoning?: string;
   /** 外部API往復時間（サーバー計測） */

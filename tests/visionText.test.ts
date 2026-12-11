@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildVisionText, type FullTextAnnotation, type VisionSymbol } from "@/lib/visionText";
+import { buildVisionText, countVisionStructure, type FullTextAnnotation, type VisionSymbol } from "@/lib/visionText";
 
 /** 文字列から symbols を作る。"|" の位置に指定の break を付ける */
 function word(text: string, lastBreak?: string): { symbols: VisionSymbol[] } {
@@ -52,5 +52,26 @@ describe("buildVisionText", () => {
   it("空・未定義", () => {
     expect(buildVisionText(undefined)).toBe("");
     expect(buildVisionText({ pages: [] })).toBe("");
+  });
+});
+
+describe("countVisionStructure", () => {
+  it("文字のあるブロック・段落だけを数え、Raw の空行は行数に含めない", () => {
+    const s = (t: string) => ({ text: t });
+    expect(
+      countVisionStructure({
+        text: "a\n\nb\nc\n",
+        pages: [
+          {
+            blocks: [
+              { paragraphs: [{ words: [{ symbols: [s("a")] }] }] },
+              { paragraphs: [{ words: [{ symbols: [s("b")] }] }, { words: [{ symbols: [s("c")] }] }] },
+              { paragraphs: [{ words: [] }] },
+            ],
+          },
+        ],
+      }),
+    ).toEqual({ pages: 1, blocks: 2, paragraphs: 3, lines: 3 });
+    expect(countVisionStructure(undefined)).toEqual({ pages: 0, blocks: 0, paragraphs: 0, lines: 0 });
   });
 });

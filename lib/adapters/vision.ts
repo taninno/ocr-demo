@@ -4,7 +4,7 @@
  */
 import { describeErrorObject } from "../apiError";
 import { VISION } from "../config";
-import { buildVisionText, type FullTextAnnotation } from "../visionText";
+import { buildVisionText, countVisionStructure, type FullTextAnnotation, type VisionStructure } from "../visionText";
 
 export function buildVisionRequest(imageBase64: string, apiKey: string) {
   return {
@@ -31,7 +31,11 @@ export class VisionResponseError extends Error {}
  * text: fullTextAnnotation.text をそのまま（アプリ側で一切加工しない）。表示・採点・AI審判に使う。
  * blockText: ブロック／段落単位で組み立てた参考テキスト（見比べ用の表示のみ）。
  */
-export function parseVisionResponse(json: unknown): { text: string; blockText: string } {
+export function parseVisionResponse(json: unknown): {
+  text: string;
+  blockText: string;
+  structure: VisionStructure;
+} {
   const responses = (json as { responses?: unknown } | null)?.responses;
   if (!Array.isArray(responses) || responses.length === 0) {
     throw new VisionResponseError("応答の形式が想定と異なります");
@@ -44,5 +48,9 @@ export function parseVisionResponse(json: unknown): { text: string; blockText: s
   }
   // 文字が無い画像では fullTextAnnotation 自体が省略される
   const fta = r.fullTextAnnotation;
-  return { text: typeof fta?.text === "string" ? fta.text : "", blockText: buildVisionText(fta) };
+  return {
+    text: typeof fta?.text === "string" ? fta.text : "",
+    blockText: buildVisionText(fta),
+    structure: countVisionStructure(fta),
+  };
 }

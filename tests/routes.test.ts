@@ -168,6 +168,7 @@ it("Vision：text は fullTextAnnotation.text のまま、blockText は構造か
   const json = await (await visionPOST(req("/api/ocr/vision", ocrBody))).json();
   expect(json.text).toBe("現金出納帳\n入金\n出金\n");
   expect(json.blockText).toBe("現金出納帳\n\n入金\n出金");
+  expect(json.structure).toEqual({ pages: 1, blocks: 2, paragraphs: 3, lines: 3 });
 });
 
 describe("POST /api/judge", () => {

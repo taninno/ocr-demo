@@ -53,6 +53,29 @@ function paragraphText(p: VisionParagraph): string {
 }
 
 /** 構造（ブロック＝空行、段落＝改行）を保ったテキスト。構造が無い場合は text を返す */
+export type VisionStructure = { pages: number; blocks: number; paragraphs: number; lines: number };
+
+/**
+ * Vision が返した構造の件数（文字のあるブロック・段落のみ数える）。
+ * lines は fullTextAnnotation.text の行数（空行を除く）。
+ */
+export function countVisionStructure(fta: FullTextAnnotation | undefined | null): VisionStructure {
+  let blocks = 0;
+  let paragraphs = 0;
+  const pages = fta?.pages ?? [];
+  for (const page of pages) {
+    for (const block of page.blocks ?? []) {
+      const n = (block.paragraphs ?? []).map(paragraphText).filter(Boolean).length;
+      if (n > 0) {
+        blocks += 1;
+        paragraphs += n;
+      }
+    }
+  }
+  const lines = (fta?.text ?? "").split("\n").filter((l) => l.trim() !== "").length;
+  return { pages: pages.length, blocks, paragraphs, lines };
+}
+
 export function buildVisionText(fta: FullTextAnnotation | undefined | null): string {
   if (!fta) return "";
   const pages = fta.pages ?? [];

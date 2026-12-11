@@ -7,7 +7,7 @@ import { ClientError } from "./clientError";
 import { NETWORK, SARASHINA } from "./config";
 import { callSarashinaDirect } from "./sarashinaDirect";
 import { mockJudge, mockOcr } from "./mock";
-import type { BlindJudgeResponse, DocType, EngineId } from "./types";
+import type { BlindJudgeResponse, DocType, EngineId, OcrResult } from "./types";
 
 export type OcrRequest = {
   imageBase64: string;
@@ -15,7 +15,13 @@ export type OcrRequest = {
   docType: DocType;
 };
 
-export type OcrResponse = { text: string; blockText?: string; reasoning?: string; latencyMs: number };
+export type OcrResponse = {
+  text: string;
+  blockText?: string;
+  structure?: OcrResult["structure"];
+  reasoning?: string;
+  latencyMs: number;
+};
 export type JudgeRequest = OcrRequest & { engineA: string; engineB: string };
 export type JudgeResponse = BlindJudgeResponse & { latencyMs: number };
 
