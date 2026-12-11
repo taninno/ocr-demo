@@ -31,9 +31,28 @@ export function ResultView({
             id={`tab-${e}`}
             aria-selected={tab === e}
             aria-controls={`panel-${e}`}
+            tabIndex={tab === e ? 0 : -1}
             onClick={() => setTab(e)}
+            onKeyDown={(ev) => {
+              // タブの標準的なキーボード操作：左右キー・Home・End で移動する
+              const i = ENGINES.indexOf(e);
+              const next =
+                ev.key === "ArrowRight"
+                  ? ENGINES[(i + 1) % ENGINES.length]
+                  : ev.key === "ArrowLeft"
+                    ? ENGINES[(i - 1 + ENGINES.length) % ENGINES.length]
+                    : ev.key === "Home"
+                      ? ENGINES[0]
+                      : ev.key === "End"
+                        ? ENGINES[ENGINES.length - 1]
+                        : null;
+              if (!next) return;
+              ev.preventDefault();
+              setTab(next);
+              document.getElementById(`tab-${next}`)?.focus();
+            }}
             className={`flex-1 whitespace-nowrap rounded-md px-2 py-2 text-sm font-medium ${
-              tab === e ? "bg-white shadow dark:bg-slate-900" : "text-slate-500"
+              tab === e ? "bg-white shadow dark:bg-slate-900" : "text-slate-600 dark:text-slate-300"
             }`}
           >
             <StatusDot status={results[e].status} />

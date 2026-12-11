@@ -19,6 +19,12 @@ export const ENGINE_COLORS: Record<EngineId, string> = {
   vision: "#ea580c",
 };
 
+/** 文字に使う色（白背景でコントラスト比 4.5:1 以上。図形の色より濃くしている） */
+export const ENGINE_TEXT_COLORS: Record<EngineId, string> = {
+  sarashina: "#4338ca",
+  vision: "#c2410c",
+};
+
 /**
  * 評価済みの軸のみでレーダーチャートを描く。
  * 評価済みの軸が3本未満（AI採点OFFなど）の場合はレーダーが成立しないため、横棒で比較表示する。
@@ -78,7 +84,15 @@ export function ScoreRadar({ scores }: { scores: Record<EngineId, EngineScore> }
           ))}
           <Tooltip formatter={(v) => (v == null ? "未評価" : `${v}点`)} />
           {/* 凡例は描画順（Sarashina → Google Cloud Vision）。既定の名前順ソートを無効にする */}
-          <Legend wrapperStyle={{ fontSize: 12 }} itemSorter={null} />
+          <Legend
+            wrapperStyle={{ fontSize: 12 }}
+            itemSorter={null}
+            formatter={(value: string, entry) => (
+              <span style={{ color: ENGINE_TEXT_COLORS[entry.dataKey as EngineId] ?? undefined }}>
+                {value}
+              </span>
+            )}
+          />
         </RadarChart>
       </ResponsiveContainer>
     </div>

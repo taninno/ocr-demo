@@ -9,7 +9,7 @@ import {
   type OcrResult,
   type Settings,
 } from "@/lib/types";
-import { ENGINE_COLORS } from "./ScoreRadar";
+import { ENGINE_COLORS, ENGINE_TEXT_COLORS } from "./ScoreRadar";
 
 export function SummaryCards({
   results,
@@ -44,7 +44,7 @@ export function SummaryCards({
               aria-label={`${ENGINE_LABELS[e]}のサマリー`}
             >
               <header className="flex items-center justify-between gap-2">
-                <h3 className="font-bold" style={{ color: ENGINE_COLORS[e] }}>
+                <h3 className="font-bold" style={{ color: ENGINE_TEXT_COLORS[e] }}>
                   {ENGINE_LABELS[e]}
                 </h3>
                 {winner === e && (
