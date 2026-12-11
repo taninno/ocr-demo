@@ -27,7 +27,11 @@ export function buildVisionRequest(imageBase64: string, apiKey: string) {
 
 export class VisionResponseError extends Error {}
 
-export function parseVisionResponse(json: unknown): { text: string } {
+/**
+ * text: fullTextAnnotation.text をそのまま（アプリ側で一切加工しない）。表示・採点・AI審判に使う。
+ * blockText: ブロック／段落単位で組み立てた参考テキスト（見比べ用の表示のみ）。
+ */
+export function parseVisionResponse(json: unknown): { text: string; blockText: string } {
   const responses = (json as { responses?: unknown } | null)?.responses;
   if (!Array.isArray(responses) || responses.length === 0) {
     throw new VisionResponseError("応答の形式が想定と異なります");
@@ -39,5 +43,6 @@ export function parseVisionResponse(json: unknown): { text: string } {
     throw new VisionResponseError(`画像を処理できませんでした${detail ? `\n詳細：${detail}` : ""}`);
   }
   // 文字が無い画像では fullTextAnnotation 自体が省略される
-  return { text: buildVisionText(r.fullTextAnnotation) };
+  const fta = r.fullTextAnnotation;
+  return { text: typeof fta?.text === "string" ? fta.text : "", blockText: buildVisionText(fta) };
 }

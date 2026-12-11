@@ -12,7 +12,7 @@ export type OcrRequest = {
   docType: DocType;
 };
 
-export type OcrResponse = { text: string; reasoning?: string; latencyMs: number };
+export type OcrResponse = { text: string; blockText?: string; reasoning?: string; latencyMs: number };
 export type JudgeRequest = OcrRequest & { engineA: string; engineB: string };
 export type JudgeResponse = BlindJudgeResponse & { latencyMs: number };
 

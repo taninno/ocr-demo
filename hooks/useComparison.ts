@@ -88,6 +88,7 @@ export function useComparison() {
             engine,
             status: "success",
             text: res.text,
+            blockText: res.blockText,
             reasoning: res.reasoning,
             latencyMs: res.latencyMs,
             charCount: countChars(res.text),

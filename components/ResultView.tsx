@@ -70,13 +70,23 @@ function StatusDot({ status }: { status: OcrResult["status"] }) {
   return <span aria-hidden className={`mr-1.5 inline-block h-2 w-2 rounded-full align-middle ${color}`} />;
 }
 
+type ViewMode = "raw" | "markdown" | "blocks";
+
+const MODE_LABELS: Record<ViewMode, string> = {
+  raw: "Raw テキスト",
+  markdown: "Markdown",
+  blocks: "ブロック（参考）",
+};
+
 function ResultPane({ result, startedAt }: { result: OcrResult; startedAt: number | null }) {
-  const [mode, setMode] = useState<"raw" | "markdown">("markdown");
+  const [mode, setMode] = useState<ViewMode>("markdown");
+  const modes: ViewMode[] = result.blockText != null ? ["raw", "markdown", "blocks"] : ["raw", "markdown"];
+  const shownText = mode === "blocks" ? (result.blockText ?? "") : result.text;
   const [copied, setCopied] = useState(false);
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(result.text);
+      await navigator.clipboard.writeText(shownText);
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
@@ -97,22 +107,22 @@ function ResultPane({ result, startedAt }: { result: OcrResult; startedAt: numbe
         {result.status === "success" && (
           <div className="flex items-center gap-1">
             <div role="group" aria-label="表示形式" className="flex rounded-md border border-slate-300 text-xs dark:border-slate-600">
-              {(["raw", "markdown"] as const).map((m) => (
+              {modes.map((m) => (
                 <button
                   key={m}
                   type="button"
                   aria-pressed={mode === m}
                   onClick={() => setMode(m)}
-                  className={`px-2.5 py-1.5 ${mode === m ? "bg-slate-800 text-white dark:bg-slate-200 dark:text-slate-900" : ""}`}
+                  className={`whitespace-nowrap px-2.5 py-1.5 ${mode === m ? "bg-slate-800 text-white dark:bg-slate-200 dark:text-slate-900" : ""}`}
                 >
-                  {m === "raw" ? "Raw テキスト" : "Markdown"}
+                  {MODE_LABELS[m]}
                 </button>
               ))}
             </div>
             <button
               type="button"
               onClick={copy}
-              className="rounded-md border border-slate-300 px-2.5 py-1.5 text-xs dark:border-slate-600"
+              className="whitespace-nowrap rounded-md border border-slate-300 px-2.5 py-1.5 text-xs dark:border-slate-600"
               aria-live="polite"
             >
               {copied ? "コピー済" : "コピー"}
@@ -149,6 +159,13 @@ function ResultPane({ result, startedAt }: { result: OcrResult; startedAt: numbe
               <p className="text-sm text-slate-400">文字が検出されませんでした</p>
             ) : mode === "raw" ? (
               <pre className="max-h-[60vh] overflow-auto whitespace-pre-wrap break-words text-sm">{result.text}</pre>
+            ) : mode === "blocks" ? (
+              <>
+                <p className="mb-2 text-xs text-slate-500 dark:text-slate-400">
+                  ブロック・段落の区切りからアプリが組み立てた参考表示です。採点とAI審判には「Raw テキスト」（APIの返却値そのまま）を使います。
+                </p>
+                <pre className="max-h-[60vh] overflow-auto whitespace-pre-wrap break-words text-sm">{result.blockText}</pre>
+              </>
             ) : (
               <div className="markdown max-h-[60vh] overflow-auto text-sm">
                 <ReactMarkdown remarkPlugins={[remarkGfm]}>{preserveLineBreaks(result.text)}</ReactMarkdown>

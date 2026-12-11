@@ -44,7 +44,9 @@ describe("POST /api/ocr/vision", () => {
     const res = await visionPOST(req("/api/ocr/vision", ocrBody));
     expect(res.status).toBe(200);
     const json = await res.json();
-    expect(json.text).toBe("合計 ¥300");
+    // fullTextAnnotation.text は末尾の改行も含めて加工せずに返す
+    expect(json.text).toBe("合計 ¥300\n");
+    expect(json.blockText).toBe("合計 ¥300");
     expect(typeof json.latencyMs).toBe("number");
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe(`${VISION.endpoint}?key=${encodeURIComponent(KEY)}`);
@@ -138,6 +140,35 @@ describe("POST /api/ocr/vision", () => {
     expect(res.status).toBe(502);
     expect(JSON.stringify(await res.json())).not.toContain(KEY);
   });
+});
+
+it("Vision：text は fullTextAnnotation.text のまま、blockText は構造から組み立てる", async () => {
+  const sym = (t: string, br?: string) => ({ text: t, ...(br ? { property: { detectedBreak: { type: br } } } : {}) });
+  mockFetch(200, {
+    responses: [
+      {
+        fullTextAnnotation: {
+          text: "現金出納帳\n入金\n出金\n",
+          pages: [
+            {
+              blocks: [
+                { paragraphs: [{ words: [{ symbols: [sym("現"), sym("金"), sym("出"), sym("納"), sym("帳", "LINE_BREAK")] }] }] },
+                {
+                  paragraphs: [
+                    { words: [{ symbols: [sym("入"), sym("金", "LINE_BREAK")] }] },
+                    { words: [{ symbols: [sym("出"), sym("金", "LINE_BREAK")] }] },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      },
+    ],
+  });
+  const json = await (await visionPOST(req("/api/ocr/vision", ocrBody))).json();
+  expect(json.text).toBe("現金出納帳\n入金\n出金\n");
+  expect(json.blockText).toBe("現金出納帳\n\n入金\n出金");
 });
 
 describe("POST /api/ocr/sarashina", () => {

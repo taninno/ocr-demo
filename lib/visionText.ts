@@ -1,5 +1,6 @@
 /**
- * Google Cloud Vision の fullTextAnnotation からテキストを組み立てる。
+ * Google Cloud Vision の fullTextAnnotation から「参考表示用」のテキストを組み立てる。
+ * 比較の公平性のため、採点・AI審判には fullTextAnnotation.text をそのまま使い、これは使わない。
  *
  * fullTextAnnotation.text は行単位の改行しか持たず、段落・ブロックの境界が失われる。
  * ここでは pages → blocks → paragraphs → words → symbols をたどり、

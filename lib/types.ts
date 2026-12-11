@@ -14,6 +14,11 @@ export type OcrResult = {
   status: OcrStatus;
   /** 最終OCRテキスト */
   text: string;
+  /**
+   * Cloud Vision のみ：ブロック／段落単位で組み立てた参考テキスト（表示の見比べ用）。
+   * 採点・文字数・AI審判には使わない（それらは text ＝ fullTextAnnotation.text をそのまま使う）
+   */
+  blockText?: string;
   /** Sarashinaの推論過程 */
   reasoning?: string;
   /** 外部API往復時間（サーバー計測） */
