@@ -54,6 +54,10 @@ export default function Home() {
   const scores = useMemo(
     () =>
       computeEngineScores({
+        succeeded: {
+          sarashina: results.sarashina.status === "success",
+          vision: results.vision.status === "success",
+        },
         latency: { sarashina: results.sarashina.latencyMs, vision: results.vision.latencyMs },
         judge: judge.status === "success" ? judge.result.scores : null,
         weights: settings.weights,

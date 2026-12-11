@@ -1,0 +1,41 @@
+/**
+ * Google Cloud Vision API アダプタ。
+ * features は DOCUMENT_TEXT_DETECTION の1種類のみ（1画像＝1ユニット消費に固定）。
+ */
+import { VISION } from "../config";
+import { buildVisionText, type FullTextAnnotation } from "../visionText";
+
+export function buildVisionRequest(imageBase64: string, apiKey: string) {
+  return {
+    url: `${VISION.endpoint}?key=${encodeURIComponent(apiKey)}`,
+    init: {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        requests: [
+          {
+            image: { content: imageBase64 },
+            features: [{ type: VISION.feature }],
+            imageContext: { languageHints: VISION.languageHints },
+          },
+        ],
+      }),
+    } satisfies RequestInit,
+  };
+}
+
+export class VisionResponseError extends Error {}
+
+export function parseVisionResponse(json: unknown): { text: string } {
+  const responses = (json as { responses?: unknown } | null)?.responses;
+  if (!Array.isArray(responses) || responses.length === 0) {
+    throw new VisionResponseError("応答の形式が想定と異なります");
+  }
+  const r = responses[0] as { error?: { message?: string }; fullTextAnnotation?: FullTextAnnotation };
+  if (r.error) {
+    const msg = typeof r.error.message === "string" ? r.error.message.slice(0, 200) : "";
+    throw new VisionResponseError(`画像を処理できませんでした${msg ? `（${msg}）` : ""}`);
+  }
+  // 文字が無い画像では fullTextAnnotation 自体が省略される
+  return { text: buildVisionText(r.fullTextAnnotation) };
+}

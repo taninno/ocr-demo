@@ -7,7 +7,8 @@
 // Sarashina
 // ---------------------------------------------------------------------------
 export const SARASHINA = {
-  // TODO(要確認): 公式ドキュメントでベースURLを確認する。
+  // TODO(要確認): 公式ドキュメント（docs.sarashina.ai）でベースURLを確認する。
+  // 現在の値は二次情報（OpenAI互換で api.sarashina.ai/v1/chat/completions）に基づく仮置き。
   baseUrl: "https://api.sarashina.ai/v1",
   // TODO(要確認): OpenAI互換の chat/completions パスか確認する。
   chatPath: "/chat/completions",
@@ -15,8 +16,10 @@ export const SARASHINA = {
   // TODO(要確認): 認証ヘッダ形式（Authorization: Bearer か否か）。
   authHeader: "Authorization",
   authScheme: "Bearer",
-  maxTokens: 4096,
-  temperature: 0,
+  // TODO(要確認): 推論過程を含めた最大出力トークン数の上限
+  maxTokens: 8192,
+  // TODO(要確認): Thinking モデルで temperature を指定できるか。null なら送らない
+  temperature: null as number | null,
 } as const;
 
 // ---------------------------------------------------------------------------
@@ -55,6 +58,8 @@ export const NETWORK = {
   clientTimeoutMs: 65_000,
   /** Route Handler の maxDuration（秒）。各 route.ts ではリテラルで 60 を書く必要がある */
   routeMaxDurationSec: 60,
+  /** サーバー側で外部APIを打ち切る時間（maxDuration より前に整ったエラーを返すため） */
+  upstreamTimeoutMs: 55_000,
   /** JSONパース失敗時の再試行回数 */
   judgeRetry: 1,
 } as const;

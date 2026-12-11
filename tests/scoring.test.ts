@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildAxisScores,
+  computeEngineScores,
   costScore,
   engineUnitPriceUsd,
   overallScore,
@@ -98,5 +99,22 @@ describe("buildAxisScores", () => {
       judge: { accuracy: 120, layout: -5, readingOrder: 50, comment: "" },
     });
     expect(s).toMatchObject({ accuracy: 100, layout: 0, readingOrder: 50, speed: null });
+  });
+});
+
+describe("computeEngineScores", () => {
+  const base = {
+    latency: { sarashina: 4000, vision: 1200 },
+    judge: null,
+    weights: DEFAULT_WEIGHTS,
+    jpyPerUsd: 155,
+    sarashinaProvisionalJpy: null,
+  };
+  it("失敗したエンジンは全軸未評価・総合なし", () => {
+    const s = computeEngineScores({ ...base, succeeded: { sarashina: false, vision: true } });
+    expect(Object.values(s.sarashina.axes).every((v) => v === null)).toBe(true);
+    expect(s.sarashina.overall).toBeNull();
+    expect(s.vision.axes.cost).toBeCloseTo(70);
+    expect(s.vision.overall).toBeCloseTo(85);
   });
 });
