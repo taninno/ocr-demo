@@ -80,6 +80,8 @@ export const NETWORK = {
   upstreamTimeoutMs: 55_000,
   /** JSONパース失敗時の再試行回数 */
   judgeRetry: 1,
+  /** Gemini の分間上限で待機する最大回数（他タブでの利用で枠が埋まり続ける場合の打ち切り） */
+  quotaWaitMaxRounds: 3,
 } as const;
 
 // ---------------------------------------------------------------------------
@@ -158,6 +160,20 @@ export const QUOTA = {
   timeZone: "America/Los_Angeles",
   storageKey: "ocr-compare:quota:v1",
   rpmWindowMs: 60_000,
+  /** 残枠バーを警告色にする残り割合 */
+  warnRemainingRatio: 0.1,
+} as const;
+
+// ---------------------------------------------------------------------------
+// 設定画面の入力範囲
+// ---------------------------------------------------------------------------
+export const SETTINGS_BOUNDS = {
+  jpyPerUsd: { min: 1, max: 1000, step: 0.01 },
+  sarashinaProvisionalJpy: { min: 0, max: 1000, step: 0.01 },
+  weight: { min: 0, max: 5, step: 1 },
+  /** 公式の無料枠（1,000件）を超える値は設定できない */
+  visionMonthlyLimit: { min: 0, max: VISION.officialFreeTierPerMonth, step: 1 },
+  visionUsed: { min: 0, max: 100_000, step: 1 },
 } as const;
 
 // ---------------------------------------------------------------------------

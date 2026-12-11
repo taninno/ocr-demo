@@ -4,7 +4,7 @@ export type EngineId = "sarashina" | "vision";
 
 export const ENGINE_LABELS: Record<EngineId, string> = {
   sarashina: "Sarashina",
-  vision: "Cloud Vision",
+  vision: "Google Cloud Vision",
 };
 
 /** 呼び出し方式（技術検証のため画面に明記する） */
@@ -21,11 +21,11 @@ export type OcrResult = {
   /** 最終OCRテキスト */
   text: string;
   /**
-   * Cloud Vision のみ：ブロック／段落単位で組み立てた参考テキスト（表示の見比べ用）。
+   * Google Cloud Vision のみ：ブロック／段落単位で組み立てた参考テキスト（表示の見比べ用）。
    * 採点・文字数・AI審判には使わない（それらは text ＝ fullTextAnnotation.text をそのまま使う）
    */
   blockText?: string;
-  /** Cloud Vision のみ：認識した構造の件数（ブロック・段落・行） */
+  /** Google Cloud Vision のみ：認識した構造の件数（ブロック・段落・行） */
   structure?: { pages: number; blocks: number; paragraphs: number; lines: number };
   /** Sarashinaの推論過程 */
   reasoning?: string;
@@ -78,6 +78,8 @@ export type JudgeState =
   | { status: "disabled" }
   | { status: "skipped"; reason: string }
   | { status: "loading" }
+  /** Gemini の分間上限で待機中（until は送信を再試行する時刻） */
+  | { status: "waiting"; until: number }
   | { status: "success"; result: JudgeResult }
   | { status: "error"; error: string };
 

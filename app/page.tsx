@@ -5,12 +5,14 @@ import { ApiKeyPanel } from "@/components/ApiKeyPanel";
 import { DocTypeSelect } from "@/components/DocTypeSelect";
 import { ImageInput } from "@/components/ImageInput";
 import { PerspectiveEditor } from "@/components/PerspectiveEditor";
+import { QuotaRunNotice, QuotaStatus } from "@/components/QuotaStatus";
 import { ResultView } from "@/components/ResultView";
 import { ScoreRadar } from "@/components/ScoreRadar";
+import { DEFAULT_SETTINGS, SettingsPanel } from "@/components/SettingsPanel";
 import { SummaryCards } from "@/components/SummaryCards";
 import { Toggle } from "@/components/Toggle";
 import { useComparison } from "@/hooks/useComparison";
-import { COST, DEFAULT_WEIGHTS, VISION } from "@/lib/config";
+import { consumeQuota, geminiLimits, useNow } from "@/hooks/useQuota";
 import {
   compressCanvas,
   fitToMaxEdge,
@@ -26,19 +28,12 @@ import type { ApiKeys, DocType, Quad, Settings } from "@/lib/types";
 
 type Prepared = CompressedImage & { previewUrl: string };
 
-const DEFAULT_SETTINGS: Settings = {
-  jpyPerUsd: COST.defaultJpyPerUsd,
-  sarashinaProvisionalJpy: null,
-  weights: DEFAULT_WEIGHTS,
-  visionMonthlyLimit: VISION.defaultMonthlyLimit,
-};
-
 export default function Home() {
   // すべてメモリ上の state のみ。リロードで破棄される。
   const [keys, setKeys] = useState<ApiKeys>({ sarashina: "", vision: "", gemini: "" });
   const [mock, setMock] = useState(true);
   const [judgeEnabled, setJudgeEnabled] = useState(true);
-  const [settings] = useState<Settings>(DEFAULT_SETTINGS);
+  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
 
   const [source, setSource] = useState<HTMLCanvasElement | null>(null);
   const [sourceRev, setSourceRev] = useState(0);
@@ -152,6 +147,8 @@ export default function Home() {
       keys,
       mock,
       judgeEnabled,
+      // 送信直前にクォータを確認・加算する（上限なら送信しない）。モックモードでは呼ばれない
+      beforeSend: (target) => consumeQuota(target, geminiLimits(settings.visionMonthlyLimit)),
     });
   };
 
@@ -159,7 +156,7 @@ export default function Home() {
     !mock &&
     [
       !keys.sarashina && "Sarashina",
-      !keys.vision && "Cloud Vision",
+      !keys.vision && "Google Cloud Vision",
       judgeEnabled && !keys.gemini && "Gemini",
     ].filter(Boolean);
 
@@ -171,6 +168,8 @@ export default function Home() {
           Sarashina と Google Cloud Vision を同時実行し、精度・速度・コスト・レイアウト再現度を比較します
         </p>
       </header>
+
+      <QuotaStatus visionMonthlyLimit={settings.visionMonthlyLimit} mock={mock} />
 
       <ApiKeyPanel keys={keys} onChange={setKeys} mock={mock} />
 
@@ -194,6 +193,8 @@ export default function Home() {
           }
         />
       </section>
+
+      <SettingsPanel settings={settings} onChange={setSettings} disabled={running} />
 
       <section
         aria-labelledby="step-image"
@@ -264,6 +265,12 @@ export default function Home() {
               （該当するエンジンはエラーになります）
             </p>
           )}
+          {!mock && (
+            <QuotaRunNotice
+              visionMonthlyLimit={settings.visionMonthlyLimit}
+              judgeEnabled={judgeEnabled}
+            />
+          )}
           <button
             type="button"
             className="btn-primary w-full min-h-12 text-base"
@@ -321,10 +328,10 @@ function CallModeNote() {
           403 で拒否されたためです（公式に提供されているブラウザ直接接続を利用）。
         </li>
         <li>
-          <b>Cloud Vision・AI採点（Gemini）</b>：サーバー（Vercel Functions）を経由して呼び出しています。
+          <b>Google Cloud Vision・AI採点（Gemini）</b>：サーバー（Vercel Functions）を経由して呼び出しています。
         </li>
         <li>
-          ※応答時間の計測位置が異なります。Sarashina はブラウザで計測するため利用者の回線の往復時間を含み、Cloud Vision
+          ※応答時間の計測位置が異なります。Sarashina はブラウザで計測するため利用者の回線の往復時間を含み、Google Cloud Vision
           はサーバーで計測した外部APIの往復時間です。速度スコアの比較ではこの差に注意してください。
         </li>
       </ul>
@@ -340,6 +347,9 @@ function JudgeStatus({ judge }: { judge: ReturnType<typeof useComparison>["judge
         AIがブラインド採点しています…
       </p>
     );
+  }
+  if (judge.status === "waiting") {
+    return <JudgeWaiting until={judge.until} />;
   }
   if (judge.status === "error") {
     return (
@@ -359,4 +369,16 @@ function JudgeStatus({ judge }: { judge: ReturnType<typeof useComparison>["judge
     );
   }
   return null;
+}
+
+/** Gemini の分間上限で待機中のカウントダウン */
+function JudgeWaiting({ until }: { until: number }) {
+  const now = useNow();
+  const sec = now === 0 ? null : Math.max(0, Math.ceil((until - now) / 1000));
+  return (
+    <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+      AI採点（Gemini）の1分あたりの上限に達したため待機しています。
+      {sec != null && <b className="tabular-nums">あと{sec}秒</b>}で採点を開始します。
+    </p>
+  );
 }

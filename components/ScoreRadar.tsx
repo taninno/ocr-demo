@@ -77,7 +77,8 @@ export function ScoreRadar({ scores }: { scores: Record<EngineId, EngineScore> }
             />
           ))}
           <Tooltip formatter={(v) => (v == null ? "未評価" : `${v}点`)} />
-          <Legend wrapperStyle={{ fontSize: 12 }} />
+          {/* 凡例は描画順（Sarashina → Google Cloud Vision）。既定の名前順ソートを無効にする */}
+          <Legend wrapperStyle={{ fontSize: 12 }} itemSorter={null} />
         </RadarChart>
       </ResponsiveContainer>
     </div>
@@ -134,7 +135,7 @@ function describe(data: { axis: string; sarashina: number | null; vision: number
   return (
     "レーダーチャート：" +
     data
-      .map((d) => `${d.axis} Sarashina ${d.sarashina ?? "未評価"}点、Cloud Vision ${d.vision ?? "未評価"}点`)
+      .map((d) => `${d.axis} Sarashina ${d.sarashina ?? "未評価"}点、Google Cloud Vision ${d.vision ?? "未評価"}点`)
       .join("／")
   );
 }
