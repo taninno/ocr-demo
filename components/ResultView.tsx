@@ -129,7 +129,7 @@ function ResultPane({ result, startedAt }: { result: OcrResult; startedAt: numbe
           </div>
         )}
         {result.status === "error" && (
-          <p role="alert" className="text-sm text-red-600">
+          <p role="alert" className="whitespace-pre-line break-words text-sm text-red-600">
             ⚠ {result.error}
           </p>
         )}

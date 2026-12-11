@@ -3,7 +3,6 @@ import { POST as judgePOST } from "@/app/api/judge/route";
 import { POST as sarashinaPOST } from "@/app/api/ocr/sarashina/route";
 import { POST as visionPOST } from "@/app/api/ocr/vision/route";
 import { NETWORK, SARASHINA, VISION } from "@/lib/config";
-import { upstreamDetail } from "@/lib/server/proxy";
 
 const KEY = "AIzaSyTESTKEY-1234567890";
 const IMAGE = "QUJD"; // "ABC"
@@ -55,6 +54,31 @@ describe("POST /api/ocr/vision", () => {
     expect(sent.requests[0].image.content).toBe(IMAGE);
   });
 
+  it("403 では error.status と details[].reason を表示し、キーは伏せる", async () => {
+    mockFetch(403, {
+      error: {
+        code: 403,
+        message: `Requests to this API vision.googleapis.com are blocked. key=${KEY}`,
+        status: "PERMISSION_DENIED",
+        details: [
+          {
+            "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+            reason: "API_KEY_SERVICE_BLOCKED",
+            domain: "googleapis.com",
+            metadata: { service: "vision.googleapis.com" },
+          },
+        ],
+      },
+    });
+    const res = await visionPOST(req("/api/ocr/vision", ocrBody));
+    expect(res.status).toBe(502);
+    const { error } = await res.json();
+    expect(error).toContain("HTTP 403");
+    expect(error).toContain("アクセスが拒否されました");
+    expect(error).toContain("詳細：PERMISSION_DENIED・API_KEY_SERVICE_BLOCKED：Requests to this API");
+    expect(error).not.toContain(KEY);
+  });
+
   it("上流エラーのメッセージからキーを伏せる", async () => {
     mockFetch(400, { error: { message: `API key not valid: ${KEY}` } });
     const res = await visionPOST(req("/api/ocr/vision", ocrBody));
@@ -66,10 +90,10 @@ describe("POST /api/ocr/vision", () => {
   });
 
   it("画像単位のエラーを返す", async () => {
-    mockFetch(200, { responses: [{ error: { message: "Bad image data." } }] });
+    mockFetch(200, { responses: [{ error: { code: 3, message: "Bad image data." } }] });
     const res = await visionPOST(req("/api/ocr/vision", ocrBody));
     expect(res.status).toBe(502);
-    expect((await res.json()).error).toContain("Bad image data.");
+    expect((await res.json()).error).toContain("詳細：Bad image data.");
   });
 
   it("キーが無ければ外部APIを呼ばない", async () => {
@@ -132,6 +156,27 @@ describe("POST /api/ocr/sarashina", () => {
     expect(sent.model).toBe(SARASHINA.model);
     expect(sent.messages[0].content).toContain("表組み");
     expect(sent.messages[1].content[0].image_url.url).toBe(`data:image/jpeg;base64,${IMAGE}`);
+    expect(sent.max_completion_tokens).toBe(SARASHINA.maxCompletionTokens);
+    expect(sent).not.toHaveProperty("max_tokens");
+  });
+
+  it("暗号化された message.reasoning は表示せず、その旨を返す", async () => {
+    mockFetch(200, {
+      choices: [{ message: { content: "本文", reasoning: "ZW5jcnlwdGVkLXRoaW5raW5n" }, finish_reason: "stop" }],
+    });
+    const json = await (await sarashinaPOST(req("/api/ocr/sarashina", ocrBody))).json();
+    expect(json.text).toBe("本文");
+    expect(json.reasoning).toContain("暗号化");
+    expect(json.reasoning).not.toContain("ZW5jcnlwdGVk");
+  });
+
+  it("403 は日本国外からのアクセス拒否の可能性を案内する", async () => {
+    mockFetch(403, { message: "Forbidden" });
+    const res = await sarashinaPOST(req("/api/ocr/sarashina", ocrBody));
+    expect(res.status).toBe(502);
+    const { error } = await res.json();
+    expect(error).toContain("日本国外");
+    expect(error).toContain("詳細：Forbidden");
   });
 
   it("reasoning_content フィールドにも対応", async () => {
@@ -145,6 +190,15 @@ describe("POST /api/ocr/sarashina", () => {
     const res = await sarashinaPOST(req("/api/ocr/sarashina", ocrBody));
     expect(res.status).toBe(502);
     expect((await res.json()).error).toContain("最大トークン数");
+  });
+
+  it("OpenAI互換のエラー（type / code）と、JSONでない403も詳細を表示する", async () => {
+    mockFetch(403, { error: { message: "Forbidden", type: "permission_error", code: "invalid_api_key" } });
+    let json = await (await sarashinaPOST(req("/api/ocr/sarashina", ocrBody))).json();
+    expect(json.error).toContain("詳細：permission_error・invalid_api_key：Forbidden");
+    mockFetch(403, "<html><head><style>x{}</style></head><body><h1>403 Forbidden</h1>error code: 1010</body></html>");
+    json = await (await sarashinaPOST(req("/api/ocr/sarashina", ocrBody))).json();
+    expect(json.error).toContain("詳細：403 Forbidden error code: 1010");
   });
 
   it("429 はそのまま 429 で返す", async () => {
@@ -197,14 +251,5 @@ describe("POST /api/judge", () => {
     mockFetch(200, { promptFeedback: { blockReason: "SAFETY" } });
     const res = await judgePOST(req("/api/judge", judgeBody));
     expect((await res.json()).code).toBeUndefined();
-  });
-});
-
-describe("upstreamDetail", () => {
-  it("長い Base64 らしき文字列を伏せ、200字に切る", () => {
-    const msg = upstreamDetail(JSON.stringify({ message: "不正な画像: " + "A".repeat(100) }), "k");
-    expect(msg).toBe("不正な画像: …");
-    expect(upstreamDetail(JSON.stringify({ message: "あ".repeat(300) }), "k")!.length).toBe(201);
-    expect(upstreamDetail("not json", "k")).toBeUndefined();
   });
 });

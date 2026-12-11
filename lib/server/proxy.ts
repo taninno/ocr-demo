@@ -2,6 +2,7 @@
  * Route Handler 共通の処理。
  * 方針：キー・画像・結果を一切ログ出力・保存しない。エラーメッセージにキーや画像データを含めない。
  */
+import { describeErrorBody } from "../apiError";
 import { NETWORK } from "../config";
 import type { DocType } from "../types";
 
@@ -131,48 +132,29 @@ export async function timedFetch(
   }
 }
 
-/** 上流のエラー本文から、キーを伏せた短いメッセージを取り出す */
-export function upstreamDetail(bodyText: string, apiKey: string): string | undefined {
-  let msg: string | undefined;
-  try {
-    const j = JSON.parse(bodyText) as unknown;
-    const pick = (o: unknown): string | undefined => {
-      if (!o || typeof o !== "object") return undefined;
-      const r = o as Record<string, unknown>;
-      if (typeof r.message === "string") return r.message;
-      if (typeof r.error === "string") return r.error;
-      if (r.error && typeof r.error === "object") return pick(r.error);
-      if (typeof r.detail === "string") return r.detail;
-      return undefined;
-    };
-    msg = Array.isArray(j) ? pick(j[0]) : pick(j);
-  } catch {
-    msg = undefined;
-  }
-  if (!msg) return undefined;
-  if (apiKey) msg = msg.split(apiKey).join("***");
-  // Base64 らしき長い文字列は伏せる
-  msg = msg.replace(/[A-Za-z0-9+/=]{80,}/g, "…");
-  return msg.length > 200 ? `${msg.slice(0, 200)}…` : msg;
-}
-
 /** HTTP ステータスから日本語のエラーメッセージを作る */
 export function upstreamError(
   serviceName: string,
   status: number,
   bodyText: string,
   apiKey: string,
+  /** サービス固有のステータス別メッセージ（既定の文言を置き換える） */
+  overrides: Partial<Record<number, string>> = {},
 ): HttpError {
-  const detail = upstreamDetail(bodyText, apiKey);
-  const suffix = detail ? `（${detail}）` : "";
+  // 上流の error.status・details[].reason・message を表示する（キーと画像データは伏せる）
+  const detail = describeErrorBody(bodyText, [apiKey]);
+  const suffix = detail ? `\n詳細：${detail}` : "";
   let message: string;
   if (status === 400) message = `${serviceName}がリクエストを受け付けませんでした`;
-  else if (status === 401 || status === 403) message = `${serviceName}のAPIキーが無効か、権限がありません`;
+  else if (status === 401) message = `${serviceName}のAPIキーが無効です`;
+  else if (status === 403)
+    message = `${serviceName}へのアクセスが拒否されました（キーの権限・APIの有効化・キーの制限設定を確認してください）`;
   else if (status === 404) message = `${serviceName}のエンドポイントまたはモデルが見つかりません`;
   else if (status === 413) message = `${serviceName}に送った画像が大きすぎます`;
   else if (status === 429) message = `${serviceName}の利用上限（レート制限・割り当て）に達しました。時間をおいて再試行してください`;
   else if (status >= 500) message = `${serviceName}側でエラーが発生しました`;
   else message = `${serviceName}でエラーが発生しました`;
+  if (overrides[status]) message = overrides[status];
   // クライアントには 502（上流エラー）として返し、元のステータスは文中に含める
   return new HttpError(status === 429 ? 429 : 502, `${message}（HTTP ${status}）${suffix}`);
 }

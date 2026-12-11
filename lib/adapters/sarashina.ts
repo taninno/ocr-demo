@@ -1,11 +1,11 @@
 /**
  * Sarashina API アダプタ。
- *
- * TODO(要確認): 公式ドキュメント（docs.sarashina.ai）で次を確認すること。
- *   - OpenAI 互換の chat/completions 形式であること
- *   - 画像を image_url の data URI（Base64）で渡せること
- *   - 推論過程が reasoning_content / reasoning フィールドで返るか、<think> タグで返るか
- * 現在は二次情報に基づく仮の実装。形式が異なる場合はこのファイルだけを差し替える。
+ * 公式仕様: https://docs.sarashina.ai/api-reference/chat-completions
+ *  - POST https://api.sarashina.ai/v1/chat/completions（OpenAI 互換の Chat Completions 形式）
+ *  - 認証: Authorization: Bearer <API_KEY>
+ *  - 画像: user メッセージの content 配列に image_url（base64 の data URL、PNG / JPEG、1枚まで）
+ *  - 思考モデルの message.reasoning は「暗号化された思考データ（base64）」で、人が読める推論過程ではない
+ *  - 日本国外からのアクセスは 403 になる（サーバーの実行リージョンに注意）
  */
 import { SARASHINA } from "../config";
 import { SARASHINA_USER_PROMPT, sarashinaSystemPrompt } from "../prompts";
@@ -30,10 +30,11 @@ export function buildSarashinaRequest(input: SarashinaInput, apiKey: string) {
         ],
       },
     ],
-    max_tokens: SARASHINA.maxTokens,
+    max_completion_tokens: SARASHINA.maxCompletionTokens,
     stream: false,
   };
   if (SARASHINA.temperature != null) body.temperature = SARASHINA.temperature;
+  if (SARASHINA.reasoningEffort != null) body.reasoning_effort = SARASHINA.reasoningEffort;
   return {
     url: `${SARASHINA.baseUrl}${SARASHINA.chatPath}`,
     init: {
@@ -48,6 +49,9 @@ export function buildSarashinaRequest(input: SarashinaInput, apiKey: string) {
 }
 
 export class SarashinaParseError extends Error {}
+
+export const ENCRYPTED_REASONING_NOTE =
+  "（Sarashina API は思考データを暗号化して返すため、推論過程の内容は表示できません）";
 
 /** message.content が文字列でもパーツ配列でも本文を取り出す */
 function contentToString(content: unknown): string {
@@ -69,15 +73,17 @@ export function parseSarashinaResponse(json: unknown): { text: string; reasoning
   const choice = choices[0] as { message?: Record<string, unknown>; finish_reason?: unknown };
   const message = choice.message ?? {};
   const content = contentToString(message.content);
-  const reasoningField =
-    typeof message.reasoning_content === "string"
-      ? message.reasoning_content
-      : typeof message.reasoning === "string"
-        ? message.reasoning
-        : undefined;
-  const split = splitThinking(content, reasoningField);
+  // message.reasoning は暗号化された思考データなので表示に使わない。
+  // 人が読める形式（reasoning_content や <think> タグ）で返った場合だけ推論過程として扱う。
+  const readable = typeof message.reasoning_content === "string" ? message.reasoning_content : undefined;
+  const split = splitThinking(content, readable);
   if (!split.text && choice.finish_reason === "length") {
-    throw new SarashinaParseError("出力が最大トークン数に達し、推論の途中で打ち切られました");
+    throw new SarashinaParseError(
+      "出力が最大トークン数（max_completion_tokens）に達し、思考の途中で打ち切られました",
+    );
+  }
+  if (!split.reasoning && typeof message.reasoning === "string" && message.reasoning) {
+    return { ...split, reasoning: ENCRYPTED_REASONING_NOTE };
   }
   return split;
 }

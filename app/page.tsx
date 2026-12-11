@@ -313,7 +313,7 @@ function JudgeStatus({ judge }: { judge: ReturnType<typeof useComparison>["judge
   }
   if (judge.status === "error") {
     return (
-      <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-200">
+      <p role="alert" className="whitespace-pre-line break-words rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-200">
         AI採点エラー：{judge.error}（OCR結果はそのまま表示しています）
       </p>
     );

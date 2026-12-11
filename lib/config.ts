@@ -6,20 +6,25 @@
 // ---------------------------------------------------------------------------
 // Sarashina
 // ---------------------------------------------------------------------------
+// 公式仕様: https://docs.sarashina.ai/api-reference/chat-completions
 export const SARASHINA = {
-  // TODO(要確認): 公式ドキュメント（docs.sarashina.ai）でベースURLを確認する。
-  // 現在の値は二次情報（OpenAI互換で api.sarashina.ai/v1/chat/completions）に基づく仮置き。
   baseUrl: "https://api.sarashina.ai/v1",
-  // TODO(要確認): OpenAI互換の chat/completions パスか確認する。
   chatPath: "/chat/completions",
   model: "sarashina3.2v-nano-thinking",
-  // TODO(要確認): 認証ヘッダ形式（Authorization: Bearer か否か）。
+  /** 認証は Authorization: Bearer <API_KEY> */
   authHeader: "Authorization",
   authScheme: "Bearer",
-  // TODO(要確認): 推論過程を含めた最大出力トークン数の上限
-  maxTokens: 8192,
-  // TODO(要確認): Thinking モデルで temperature を指定できるか。null なら送らない
+  /**
+   * max_completion_tokens（思考に使ったトークンも含む。思考モデルは 1〜32768）。
+   * 入力（画像を含む）と合わせてコンテキスト長 32k 以内に収める必要がある。
+   */
+  maxCompletionTokens: 16_000,
+  /** reasoning_effort: "low" | "medium" | "high"。null なら送らない（API既定値） */
+  reasoningEffort: null as "low" | "medium" | "high" | null,
+  /** temperature（0.0〜2.0、API既定値 0.7）。null なら送らない */
   temperature: null as number | null,
+  /** 1リクエストの上限（Chat Completions は 4MiB） */
+  maxRequestBytes: 4_194_304,
 } as const;
 
 // ---------------------------------------------------------------------------
@@ -69,6 +74,12 @@ export const NETWORK = {
 // ---------------------------------------------------------------------------
 export const IMAGE = {
   maxLongEdgePx: 1800,
+  /**
+   * 総ピクセル数の上限・下限。Sarashina の画像入力仕様（50,176 以上 2,304,000 以下）に合わせる。
+   * 1800×1350（2,430,000）は上限を超えるため、長辺だけでなく総ピクセル数でも縮小する。
+   */
+  maxPixels: 2_304_000,
+  minPixels: 50_176,
   jpegQuality: 0.85,
   /** 目標サイズ（バイト）。超える場合は品質を下げて再エンコード */
   targetBytes: 1_000_000,

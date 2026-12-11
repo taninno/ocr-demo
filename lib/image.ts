@@ -5,6 +5,7 @@
 import { IMAGE } from "./config";
 import { orientationTransform, readJpegOrientation, swapsDimensions } from "./exif";
 import { estimateOutputSize, warpPerspective } from "./homography";
+import { computeFitSize } from "./imageSize";
 import type { Quad } from "./types";
 
 /** 編集用に保持する元画像の長辺上限（台形補正の計算量とメモリを抑えるため） */
@@ -118,14 +119,19 @@ export function perspectiveCrop(src: HTMLCanvasElement, quad: Quad): HTMLCanvasE
   return canvas;
 }
 
-/** 長辺を maxLongEdgePx 以下に縮小した Canvas を返す（補正スキップ時用） */
+/** 長辺と総ピクセル数の上限に収まるよう縮小（極小なら下限まで拡大）した Canvas を返す */
 export function fitToMaxEdge(
   src: HTMLCanvasElement,
   maxEdge: number = IMAGE.maxLongEdgePx,
 ): HTMLCanvasElement {
-  const scale = Math.min(1, maxEdge / Math.max(src.width, src.height));
-  if (scale === 1) return src;
-  const out = createCanvas(Math.round(src.width * scale), Math.round(src.height * scale));
+  // 長辺に加えて総ピクセル数（Sarashina の入力仕様）も満たすサイズにする
+  const { width, height } = computeFitSize(src.width, src.height, {
+    maxEdge,
+    maxPixels: IMAGE.maxPixels,
+    minPixels: IMAGE.minPixels,
+  });
+  if (width === src.width && height === src.height) return src;
+  const out = createCanvas(width, height);
   const ctx = ctx2d(out);
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(src, 0, 0, out.width, out.height);

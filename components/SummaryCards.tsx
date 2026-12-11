@@ -84,7 +84,7 @@ export function SummaryCards({
               {cost.sub && <p className="text-slate-500">{cost.sub}</p>}
             </div>
             {r.status === "error" && (
-              <p role="alert" className="mt-3 text-sm text-red-600">
+              <p role="alert" className="mt-3 whitespace-pre-line break-words text-sm text-red-600">
                 {r.error}
               </p>
             )}
