@@ -17,10 +17,10 @@ export type RunOptions = {
   mock: boolean;
   judgeEnabled: boolean;
   /**
-   * 送信直前に呼ばれる。false を返すとその送信は行わない（クォータ超過など）。
-   * 返す文字列はエラーメッセージとして表示する。
+   * 送信直前に呼ばれる（クォータの確認と加算）。true 以外ならその送信は行わない。
+   * 文字列はエラーメッセージとして表示する。waitMs は待てば送れる（Gemini の分間上限）。
    */
-  beforeSend?: (target: EngineId | "gemini") => true | string;
+  beforeSend?: (target: EngineId | "gemini") => true | string | { waitMs: number; message: string };
 };
 
 export function useComparison() {
@@ -72,7 +72,8 @@ export function useComparison() {
         if (!opts.mock && opts.beforeSend) {
           const ok = opts.beforeSend(engine);
           if (ok !== true) {
-            const r: OcrResult = { engine, status: "error", text: "", error: ok };
+            const error = typeof ok === "string" ? ok : ok.message;
+            const r: OcrResult = { engine, status: "error", text: "", error };
             setResult(engine, r);
             return r;
           }
@@ -150,11 +151,13 @@ async function runJudge(
 
   for (let attempt = 0; attempt <= NETWORK.judgeRetry; attempt++) {
     if (!opts.mock && opts.beforeSend) {
-      const ok = opts.beforeSend("gemini");
+      const ok = await waitForQuota(opts.beforeSend, signal, setJudge);
+      if (signal.aborted) return;
       if (ok !== true) {
         setJudge({ status: "error", error: ok });
         return;
       }
+      setJudge({ status: "loading" });
     }
     try {
       const res = await requestJudge(
@@ -179,4 +182,34 @@ async function runJudge(
       return;
     }
   }
+}
+
+/** 分間上限に達していれば、待機カウントダウンを表示して枠が空くまで待つ */
+async function waitForQuota(
+  beforeSend: NonNullable<RunOptions["beforeSend"]>,
+  signal: AbortSignal,
+  setJudge: (s: JudgeState) => void,
+): Promise<true | string> {
+  for (let i = 0; i < NETWORK.quotaWaitMaxRounds; i++) {
+    const ok = beforeSend("gemini");
+    if (ok === true || typeof ok === "string") return ok;
+    // 境界ちょうどで再判定しないよう少し余裕を持たせる
+    const waitMs = ok.waitMs + 250;
+    setJudge({ status: "waiting", until: Date.now() + waitMs });
+    await sleep(waitMs, signal);
+    if (signal.aborted) return "中断しました";
+  }
+  return "AI採点（Gemini）の1分あたりの上限が解除されませんでした。しばらくしてから再度お試しください。";
+}
+
+function sleep(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    const t = setTimeout(done, ms);
+    function done() {
+      clearTimeout(t);
+      signal.removeEventListener("abort", done);
+      resolve();
+    }
+    signal.addEventListener("abort", done);
+  });
 }

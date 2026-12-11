@@ -78,6 +78,8 @@ export type JudgeState =
   | { status: "disabled" }
   | { status: "skipped"; reason: string }
   | { status: "loading" }
+  /** Gemini の分間上限で待機中（until は送信を再試行する時刻） */
+  | { status: "waiting"; until: number }
   | { status: "success"; result: JudgeResult }
   | { status: "error"; error: string };
 
