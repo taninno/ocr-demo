@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createBlindAssignment, unblindJudge } from "@/lib/blind";
+import { createBlindAssignment, replaceBlindLabels, unblindJudge } from "@/lib/blind";
 import { JudgeParseError, parseJudgeJson } from "@/lib/judgeParse";
 import { judgePrompt, sarashinaSystemPrompt } from "@/lib/prompts";
 
@@ -60,5 +60,32 @@ describe("プロンプト", () => {
   it("文書タイプ別の指示が入る", () => {
     expect(sarashinaSystemPrompt("vertical")).toContain("右端の列から左へ");
     expect(judgePrompt("receipt", "", "")).toContain("品名と金額の対応を最重視");
+  });
+});
+
+describe("replaceBlindLabels（講評の伏せ字を実名に戻す）", () => {
+  const a = { A: "vision", B: "sarashina" } as const;
+  it("エンジンA / Engine B / engineA などを置き換える", () => {
+    expect(replaceBlindLabels("エンジンAは正確だが、エンジンBより表が崩れる", a)).toBe(
+      "Cloud Visionは正確だが、Sarashinaより表が崩れる",
+    );
+    expect(replaceBlindLabels("Engine B is better than engineA. エンジン Aも良い", a)).toBe(
+      "Sarashina is better than Cloud Vision. Cloud Visionも良い",
+    );
+  });
+  it("無関係な英字（ABC、Engine Alpha など）は置き換えない", () => {
+    expect(replaceBlindLabels("ABC社の請求書。Engine Alpha", a)).toBe("ABC社の請求書。Engine Alpha");
+  });
+  it("unblindJudge は講評中のラベルも置き換える", () => {
+    const r = unblindJudge(
+      {
+        engineA: { accuracy: 1, layout: 1, readingOrder: 1, comment: "エンジンAの方が正確" },
+        engineB: { accuracy: 1, layout: 1, readingOrder: 1, comment: "エンジンBは表を再現" },
+        winner: "draw",
+      },
+      a,
+    );
+    expect(r.scores.vision.comment).toBe("Cloud Visionの方が正確");
+    expect(r.scores.sarashina.comment).toBe("Sarashinaは表を再現");
   });
 });

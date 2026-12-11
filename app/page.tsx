@@ -74,8 +74,9 @@ export default function Home() {
     });
   };
 
-  const onFile = async (file: File) => {
+  const onFile = async (file: File, docTypeHint?: DocType) => {
     setImageError(null);
+    if (docTypeHint) setDocType(docTypeHint);
     setProcessing(true);
     reset();
     replacePrepared(null);
