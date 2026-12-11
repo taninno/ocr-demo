@@ -40,5 +40,5 @@ export function unblindJudge(
     [assignment.B]: reveal(res.engineB),
   } as JudgeResult["scores"];
   const winner = res.winner === "draw" ? "draw" : assignment[res.winner];
-  return { scores, winner };
+  return { scores, winner, assignment: { ...assignment }, blindWinner: res.winner };
 }

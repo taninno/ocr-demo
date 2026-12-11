@@ -67,6 +67,10 @@ export type BlindJudgeResponse = {
 export type JudgeResult = {
   scores: Record<EngineId, BlindJudgeScore>;
   winner: EngineId | "draw";
+  /** 審判に提示したときのラベル割り当て（検証用に画面へ表示する） */
+  assignment: Record<BlindLabel, EngineId>;
+  /** 審判が返した伏せ字のままの勝者 */
+  blindWinner: Winner;
 };
 
 export type JudgeState =

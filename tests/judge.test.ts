@@ -44,6 +44,8 @@ describe("ブラインド割当", () => {
     expect(r.scores.vision.comment).toBe("A講評");
     expect(r.scores.sarashina.comment).toBe("B講評");
     expect(r.winner).toBe("vision");
+    expect(r.assignment).toEqual({ A: "vision", B: "sarashina" });
+    expect(r.blindWinner).toBe("A");
   });
   it("引き分けはそのまま", () => {
     const r = unblindJudge(parseJudgeJson(JSON.stringify({ ...valid, winner: "draw" })), createBlindAssignment(() => 0.1));

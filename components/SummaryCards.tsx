@@ -23,6 +23,10 @@ export function SummaryCards({
   settings: Settings;
 }) {
   const winner = judge.status === "success" ? judge.result.winner : null;
+  const assignment = judge.status === "success" ? judge.result.assignment : null;
+  const blindWinner = judge.status === "success" ? judge.result.blindWinner : null;
+  const labelOf = (e: EngineId) =>
+    assignment ? (assignment.A === e ? "A" : "B") : null;
   return (
     <div className="space-y-2">
       <div className="grid gap-3 md:grid-cols-2">
@@ -104,7 +108,14 @@ export function SummaryCards({
               )}
               {comment && (
                 <div className="mt-3">
-                  <p className="text-xs font-semibold text-slate-500">AI講評</p>
+                  <p className="text-xs font-semibold text-slate-500">
+                    AI講評
+                    {labelOf(e) && (
+                      <span className="ml-1 font-normal">
+                        （審判には「エンジン{labelOf(e)}」として提示）
+                      </span>
+                    )}
+                  </p>
                   <p className="text-sm leading-relaxed">{comment}</p>
                 </div>
               )}
@@ -112,6 +123,13 @@ export function SummaryCards({
           );
         })}
       </div>
+      {assignment && blindWinner && (
+        <p className="px-1 text-xs text-slate-500 dark:text-slate-400">
+          審判への提示：A = {ENGINE_LABELS[assignment.A]} ／ B ={" "}
+          {ENGINE_LABELS[assignment.B]}（毎回ランダムに割り当て）・審判の判定：
+          {blindWinner === "draw" ? "引き分け" : `エンジン${blindWinner}`}
+        </p>
+      )}
       {winner && (
         <p className="px-1 text-xs text-slate-500 dark:text-slate-400">
           ※「AI判定」はAI審判（Gemini）が2つの出力を見比べた総合判断です。総合スコア（5軸の重み付き平均）の大小とは一致しないことがあります。
