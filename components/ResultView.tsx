@@ -3,6 +3,7 @@
 import { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { htmlTablesToMarkdown } from "@/lib/htmlTable";
 import { preserveLineBreaks } from "@/lib/text";
 import { ENGINE_CALL_MODE_LABELS, ENGINE_LABELS, type EngineId, type OcrResult } from "@/lib/types";
 import { ElapsedTimer } from "./ElapsedTimer";
@@ -171,7 +172,7 @@ function ResultPane({ result, startedAt }: { result: OcrResult; startedAt: numbe
               </>
             ) : (
               <div className="markdown max-h-[60vh] overflow-auto text-sm">
-                <ReactMarkdown remarkPlugins={[remarkGfm]}>{preserveLineBreaks(result.text)}</ReactMarkdown>
+                <ReactMarkdown remarkPlugins={[remarkGfm]}>{preserveLineBreaks(htmlTablesToMarkdown(result.text))}</ReactMarkdown>
               </div>
             )}
           </>
