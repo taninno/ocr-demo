@@ -4,7 +4,7 @@ import { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { preserveLineBreaks } from "@/lib/text";
-import { ENGINE_LABELS, type EngineId, type OcrResult } from "@/lib/types";
+import { ENGINE_CALL_MODE_LABELS, ENGINE_LABELS, type EngineId, type OcrResult } from "@/lib/types";
 import { ElapsedTimer } from "./ElapsedTimer";
 import { ENGINE_COLORS } from "./ScoreRadar";
 
@@ -103,7 +103,10 @@ function ResultPane({ result, startedAt }: { result: OcrResult; startedAt: numbe
         className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-3 py-2 dark:border-slate-700"
         style={{ borderTop: `4px solid ${ENGINE_COLORS[result.engine]}`, borderTopLeftRadius: 12, borderTopRightRadius: 12 }}
       >
-        <h3 className="font-semibold">{ENGINE_LABELS[result.engine]}</h3>
+        <div>
+          <h3 className="font-semibold">{ENGINE_LABELS[result.engine]}</h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400">{ENGINE_CALL_MODE_LABELS[result.engine]}</p>
+        </div>
         {result.status === "success" && (
           <div className="flex items-center gap-1">
             <div role="group" aria-label="表示形式" className="flex rounded-md border border-slate-300 text-xs dark:border-slate-600">

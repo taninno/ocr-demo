@@ -7,6 +7,12 @@ export const ENGINE_LABELS: Record<EngineId, string> = {
   vision: "Cloud Vision",
 };
 
+/** 呼び出し方式（技術検証のため画面に明記する） */
+export const ENGINE_CALL_MODE_LABELS: Record<EngineId, string> = {
+  sarashina: "ブラウザから直接呼び出し",
+  vision: "サーバー経由（Vercel Functions）",
+};
+
 export type OcrStatus = "idle" | "loading" | "success" | "error";
 
 export type OcrResult = {

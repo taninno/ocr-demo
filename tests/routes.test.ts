@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as judgePOST } from "@/app/api/judge/route";
-import { POST as sarashinaPOST } from "@/app/api/ocr/sarashina/route";
 import { POST as visionPOST } from "@/app/api/ocr/vision/route";
-import { NETWORK, SARASHINA, VISION } from "@/lib/config";
+import { NETWORK, VISION } from "@/lib/config";
 
 const KEY = "AIzaSyTESTKEY-1234567890";
 const IMAGE = "QUJD"; // "ABC"
@@ -169,79 +168,6 @@ it("Vision：text は fullTextAnnotation.text のまま、blockText は構造か
   const json = await (await visionPOST(req("/api/ocr/vision", ocrBody))).json();
   expect(json.text).toBe("現金出納帳\n入金\n出金\n");
   expect(json.blockText).toBe("現金出納帳\n\n入金\n出金");
-});
-
-describe("POST /api/ocr/sarashina", () => {
-  it("OpenAI互換形式で送り、<think> を分離して返す", async () => {
-    const fetchMock = mockFetch(200, {
-      choices: [{ message: { content: "<think>表と判断</think>| a |" }, finish_reason: "stop" }],
-    });
-    const res = await sarashinaPOST(req("/api/ocr/sarashina", ocrBody));
-    expect(res.status).toBe(200);
-    const json = await res.json();
-    expect(json).toMatchObject({ text: "| a |", reasoning: "表と判断" });
-    const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe(`${SARASHINA.baseUrl}${SARASHINA.chatPath}`);
-    expect((init?.headers as Record<string, string>)[SARASHINA.authHeader]).toBe(`Bearer ${KEY}`);
-    const sent = JSON.parse(String(init?.body));
-    expect(sent.model).toBe(SARASHINA.model);
-    expect(sent.messages[0].content).toContain("表組み");
-    expect(sent.messages[1].content[0].image_url.url).toBe(`data:image/jpeg;base64,${IMAGE}`);
-    expect(sent.max_completion_tokens).toBe(SARASHINA.maxCompletionTokens);
-    expect(sent).not.toHaveProperty("max_tokens");
-  });
-
-  it("暗号化された message.reasoning は表示せず、その旨を返す", async () => {
-    mockFetch(200, {
-      choices: [{ message: { content: "本文", reasoning: "ZW5jcnlwdGVkLXRoaW5raW5n" }, finish_reason: "stop" }],
-    });
-    const json = await (await sarashinaPOST(req("/api/ocr/sarashina", ocrBody))).json();
-    expect(json.text).toBe("本文");
-    expect(json.reasoning).toContain("暗号化");
-    expect(json.reasoning).not.toContain("ZW5jcnlwdGVk");
-  });
-
-  it("403 は日本国外からのアクセス拒否の可能性を案内する", async () => {
-    mockFetch(403, { message: "Forbidden" });
-    const res = await sarashinaPOST(req("/api/ocr/sarashina", ocrBody));
-    expect(res.status).toBe(502);
-    const { error } = await res.json();
-    expect(error).toContain("日本国外");
-    expect(error).toContain("実行リージョン：");
-    expect(error).toContain("詳細：Forbidden");
-  });
-
-  it("reasoning_content フィールドにも対応", async () => {
-    mockFetch(200, { choices: [{ message: { content: "本文", reasoning_content: "推論" } }] });
-    const json = await (await sarashinaPOST(req("/api/ocr/sarashina", ocrBody))).json();
-    expect(json).toMatchObject({ text: "本文", reasoning: "推論" });
-  });
-
-  it("推論の途中で打ち切られたらエラー", async () => {
-    mockFetch(200, { choices: [{ message: { content: "<think>長い推論" }, finish_reason: "length" }] });
-    const res = await sarashinaPOST(req("/api/ocr/sarashina", ocrBody));
-    expect(res.status).toBe(502);
-    expect((await res.json()).error).toContain("最大トークン数");
-  });
-
-  it("OpenAI互換のエラー（type / code）と、JSONでない403も詳細を表示する", async () => {
-    mockFetch(403, { error: { message: "Forbidden", type: "permission_error", code: "invalid_api_key" } });
-    let json = await (await sarashinaPOST(req("/api/ocr/sarashina", ocrBody))).json();
-    expect(json.error).toContain("詳細：permission_error・invalid_api_key：Forbidden");
-    mockFetch(403, "<html><head><style>x{}</style></head><body><h1>403 Forbidden</h1>error code: 1010</body></html>");
-    json = await (await sarashinaPOST(req("/api/ocr/sarashina", ocrBody))).json();
-    expect(json.error).toContain("詳細：403 Forbidden error code: 1010");
-    mockFetch(403, "<html><head><title>403 Forbidden</title></head><body><center><h1>403 Forbidden</h1></center></body></html>");
-    const dup = await (await sarashinaPOST(req("/api/ocr/sarashina", ocrBody))).json();
-    expect(dup.error).toMatch(/詳細：403 Forbidden$/);
-  });
-
-  it("429 はそのまま 429 で返す", async () => {
-    mockFetch(429, { error: { message: "rate limited" } });
-    const res = await sarashinaPOST(req("/api/ocr/sarashina", ocrBody));
-    expect(res.status).toBe(429);
-    expect((await res.json()).error).toContain("レート制限");
-  });
 });
 
 describe("POST /api/judge", () => {

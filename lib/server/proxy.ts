@@ -2,7 +2,7 @@
  * Route Handler 共通の処理。
  * 方針：キー・画像・結果を一切ログ出力・保存しない。エラーメッセージにキーや画像データを含めない。
  */
-import { describeErrorBody } from "../apiError";
+import { upstreamMessage } from "../upstreamMessage";
 import { NETWORK } from "../config";
 import type { DocType } from "../types";
 
@@ -132,29 +132,17 @@ export async function timedFetch(
   }
 }
 
-/** HTTP ステータスから日本語のエラーメッセージを作る */
+/** 外部APIのエラーを、クライアントへ返す HttpError に変換する */
 export function upstreamError(
   serviceName: string,
   status: number,
   bodyText: string,
   apiKey: string,
-  /** サービス固有のステータス別メッセージ（既定の文言を置き換える） */
   overrides: Partial<Record<number, string>> = {},
 ): HttpError {
-  // 上流の error.status・details[].reason・message を表示する（キーと画像データは伏せる）
-  const detail = describeErrorBody(bodyText, [apiKey]);
-  const suffix = detail ? `\n詳細：${detail}` : "";
-  let message: string;
-  if (status === 400) message = `${serviceName}がリクエストを受け付けませんでした`;
-  else if (status === 401) message = `${serviceName}のAPIキーが無効です`;
-  else if (status === 403)
-    message = `${serviceName}へのアクセスが拒否されました（キーの権限・APIの有効化・キーの制限設定を確認してください）`;
-  else if (status === 404) message = `${serviceName}のエンドポイントまたはモデルが見つかりません`;
-  else if (status === 413) message = `${serviceName}に送った画像が大きすぎます`;
-  else if (status === 429) message = `${serviceName}の利用上限（レート制限・割り当て）に達しました。時間をおいて再試行してください`;
-  else if (status >= 500) message = `${serviceName}側でエラーが発生しました`;
-  else message = `${serviceName}でエラーが発生しました`;
-  if (overrides[status]) message = overrides[status];
   // クライアントには 502（上流エラー）として返し、元のステータスは文中に含める
-  return new HttpError(status === 429 ? 429 : 502, `${message}（HTTP ${status}）${suffix}`);
+  return new HttpError(
+    status === 429 ? 429 : 502,
+    upstreamMessage(serviceName, status, bodyText, [apiKey], overrides),
+  );
 }

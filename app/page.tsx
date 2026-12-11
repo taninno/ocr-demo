@@ -296,9 +296,38 @@ export default function Home() {
               <SummaryCards results={results} scores={scores} judge={judge} settings={settings} />
             </>
           )}
+          <CallModeNote />
         </section>
       )}
     </main>
+  );
+}
+
+/** 技術検証のため、エンジンごとに呼び出し方式が異なることを明記する */
+function CallModeNote() {
+  return (
+    <aside
+      aria-labelledby="call-mode-note"
+      className="rounded-xl border border-dashed border-slate-300 p-4 text-xs leading-relaxed text-slate-600 dark:border-slate-600 dark:text-slate-300"
+    >
+      <h3 id="call-mode-note" className="mb-1 font-semibold">
+        技術検証メモ：呼び出し方式の違い
+      </h3>
+      <ul className="list-disc space-y-1 pl-4">
+        <li>
+          <b>Sarashina</b>：ブラウザから Sarashina API を直接呼び出しています。Sarashina API
+          は日本国外や不審と判断した接続元からのアクセスを拒否しており、サーバー（Vercel Functions・東京リージョン）経由の呼び出しが
+          403 で拒否されたためです（公式に提供されているブラウザ直接接続を利用）。
+        </li>
+        <li>
+          <b>Cloud Vision・AI採点（Gemini）</b>：サーバー（Vercel Functions）を経由して呼び出しています。
+        </li>
+        <li>
+          ※応答時間の計測位置が異なります。Sarashina はブラウザで計測するため利用者の回線の往復時間を含み、Cloud Vision
+          はサーバーで計測した外部APIの往復時間です。速度スコアの比較ではこの差に注意してください。
+        </li>
+      </ul>
+    </aside>
   );
 }
 

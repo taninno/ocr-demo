@@ -60,7 +60,7 @@ export function SummaryCards({
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-slate-500">応答時間</dt>
+                <dt className="text-xs text-slate-500">応答時間※</dt>
                 <dd className="text-lg font-semibold tabular-nums">
                   {r.latencyMs != null ? `${(r.latencyMs / 1000).toFixed(2)}秒` : "—"}
                 </dd>

@@ -25,6 +25,14 @@ export const SARASHINA = {
   temperature: null as number | null,
   /** 1リクエストの上限（Chat Completions は 4MiB） */
   maxRequestBytes: 4_194_304,
+  /**
+   * 呼び出し方式：ブラウザから直接呼び出す（他のAPIはサーバー経由）。
+   * Sarashina API は日本国外や不審と判断した接続元（データセンター等）からのアクセスを 403 で拒否し、
+   * Vercel Functions（東京リージョン）からの呼び出しも拒否されたため。公式に CORS が提供されている。
+   */
+  callMode: "browser-direct" as "browser-direct" | "server-proxy",
+  /** ブラウザから直接呼ぶときに必須のヘッダ（公式仕様） */
+  directBrowserHeader: "sarashina-dangerous-direct-browser-access",
 } as const;
 
 // ---------------------------------------------------------------------------
